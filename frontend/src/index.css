@@ -1269,3 +1269,9 @@
   .real-app .real-reports .report-filter-card .section-head .real-actions { width: 100%; }
   .real-app .real-reports .report-filter-card .section-head .real-actions button { flex: 1 1 auto; width: auto; }
 }
+
+.real-app .real-pagination-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.real-app .real-pagination-controls label { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.real-app .real-pagination-controls select { width: auto; min-width: 64px; margin: 0; padding: 6px 8px; border: 1px solid #aebfd0; border-radius: 8px; background: #fff; color: #173552; }
+.real-app .real-pagination-controls button.outline { min-width: 32px; width: auto; padding: 4px 8px; }
+.real-app .incident-pagination { flex-wrap: wrap; gap: 8px; }

@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from "react"
 import type { IncidenciaReal, Rol } from "./api"
-import { Badge, Icon, VerIncidencia } from "./RealUI"
+import { ControlesPaginacion, usePaginacionLocal, Badge, Icon, VerIncidencia } from "./RealUI"
 
 export const fechaRegistro = (valor: string) => new Date(valor).toLocaleString("es-PE", {
   day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "America/Lima",
@@ -8,7 +8,7 @@ export const fechaRegistro = (valor: string) => new Date(valor).toLocaleString("
 
 type Props = {
   incidencias: IncidenciaReal[]; cargando: boolean; disponible: boolean; actualizado?: string
-  titulo: string; descripcion?: string; tituloVacio?: string; limiteVisible?: number; accion?: ReactNode
+  titulo: string; descripcion?: string; tituloVacio?: string; recientes?: boolean; accion?: ReactNode
   vistaCompleta?: { modo: "incidencias"; rol: Rol; usuarioId: string } | { modo: "atenciones" | "asignaciones" }
   abrirDetalle: (ticket: IncidenciaReal) => void
 }
@@ -20,7 +20,6 @@ const prioridadDe = (ticket: IncidenciaReal) => ticket.prioridad || ticket.prior
 const responsableDe = (ticket: IncidenciaReal) => ticket.responsable_id || (ticket.responsable_tipo === "sin_asignar" ? "sin-asignar" : "")
 const nombreResponsable = (ticket: IncidenciaReal) => ticket.responsable_nombre || (ticket.responsable_tipo === "sin_asignar" ? "Sin asignar" : "No disponible")
 const normalizar = (valor: string) => valor.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("es")
-const porPagina = 5
 
 type Filtros = typeof filtrosIniciales
 type Ordenable = "Código" | "Registro" | "Asignación"
@@ -41,7 +40,7 @@ function tiempoRegistrado(minutos: number) {
   return minutos < 60 ? minutos + " min" : Math.floor(minutos / 60) + " h " + minutos % 60 + " min"
 }
 
-export default function RealTicketList({ incidencias, cargando, disponible, actualizado, titulo, descripcion, tituloVacio = "Todavía no hay incidencias", limiteVisible, accion, vistaCompleta, abrirDetalle }: Props) {
+export default function RealTicketList({ incidencias, cargando, disponible, actualizado, titulo, descripcion, tituloVacio = "Todavía no hay incidencias", recientes = false, accion, vistaCompleta, abrirDetalle }: Props) {
   const expandida = Boolean(vistaCompleta)
   const atenciones = vistaCompleta?.modo === "atenciones"
   const asignaciones = vistaCompleta?.modo === "asignaciones"
@@ -53,7 +52,6 @@ export default function RealTicketList({ incidencias, cargando, disponible, actu
   const prioridadVisible = representante ? (t: IncidenciaReal) => t.prioridad || "Sin definir" : prioridadDe
   const [borrador, setBorrador] = useState(filtrosIniciales)
   const [aplicados, setAplicados] = useState(filtrosIniciales)
-  const [pagina, setPagina] = useState(1)
   const [orden, setOrden] = useState<{ campo: Ordenable; ascendente: boolean }>({ campo: atenciones ? "Asignación" : "Registro", ascendente: false })
   const filtros = expandida && !asignaciones ? aplicados : borrador
   const filtrando = Object.values(filtros).some(Boolean)
@@ -80,11 +78,10 @@ export default function RealTicketList({ incidencias, cargando, disponible, actu
       fechaOrden(a) - fechaOrden(b)
     return orden.ascendente ? resultado : -resultado
   })
-  const totalPaginas = Math.max(1, Math.ceil(filtradas.length / porPagina))
-  const paginaActual = Math.min(totalPaginas, pagina)
-  const inicio = expandida ? (paginaActual - 1) * porPagina : 0
-  const visibles = expandida ? filtradas.slice(inicio, inicio + porPagina) : limiteVisible ? filtradas.slice(0, limiteVisible) : filtradas
-  const recientes = !expandida && limiteVisible !== undefined
+  const paginacion = usePaginacionLocal(filtradas, recientes ? 5 : undefined)
+  const { inicio } = paginacion
+  const paginado = expandida || recientes
+  const visibles = paginado ? paginacion.registros : filtradas
   const columnas = atenciones ? columnasAtenciones : expandida ? columnasExpandidas : recientes ? columnasRecientes : columnasCompactas
   const areas = new Map(incidencias.filter(t => t.area_nombre).map(t => [t.area_id, t.area_nombre]))
   const responsables = new Map(incidencias.filter(t => responsableDe(t)).map(t => [responsableDe(t), nombreResponsable(t)]))
@@ -92,21 +89,21 @@ export default function RealTicketList({ incidencias, cargando, disponible, actu
 
   function cambiar(campo: keyof Filtros, valor: string) {
     setBorrador(anterior => ({ ...anterior, [campo]: valor }))
-    if (asignaciones) setPagina(1)
+    if (asignaciones || recientes) paginacion.reiniciar()
   }
   function aplicar(evento: FormEvent) {
     evento.preventDefault()
     setAplicados(borrador)
-    setPagina(1)
+    paginacion.reiniciar()
   }
   function limpiar() {
     setBorrador(filtrosIniciales)
     setAplicados(filtrosIniciales)
-    setPagina(1)
+    paginacion.reiniciar()
   }
   function ordenar(campo: Ordenable) {
     setOrden(anterior => ({ campo, ascendente: anterior.campo === campo ? !anterior.ascendente : campo === "Código" }))
-    setPagina(1)
+    paginacion.reiniciar()
   }
 
   return <>
@@ -155,13 +152,9 @@ export default function RealTicketList({ incidencias, cargando, disponible, actu
             return <tr key={ticket.id}>{columnas.map(columna => <td key={columna}>{fila[columna]}</td>)}</tr>
           })}</tbody></table>
       </div>{!visibles.length && <div className="empty" role="status"><Icon name="clipboard" /><h3>{filtrando ? "Sin coincidencias" : tituloVacio}</h3><p>{filtrando ? "Prueba otro filtro dentro de los registros cargados." : "Los registros disponibles para esta vista aparecerán aquí."}</p>{filtrando && <button className="outline" onClick={limpiar}>Limpiar filtros</button>}</div>}</>}
-      <div className="pagination incident-pagination">{expandida ? <>
+      <div className="pagination incident-pagination">{paginado ? <>
         <span role="status">{filtradas.length ? "Mostrando " + (inicio + 1) + "–" + (inicio + visibles.length) + " de " + filtradas.length + " resultados" : "0 resultados"} · {incidencias.length} registros cargados</span>
-        {totalPaginas > 1 && <div className="real-actions">
-          <button className="outline" type="button" aria-label="Página anterior" disabled={paginaActual === 1} onClick={() => setPagina(paginaActual - 1)}>‹</button>
-          {Array.from({ length: totalPaginas }, (_, indice) => indice + 1).map(n => <button key={n} type="button" className={n === paginaActual ? "primary" : "outline"} aria-label={"Página " + n} aria-current={n === paginaActual ? "page" : undefined} onClick={() => setPagina(n)}>{n}</button>)}
-          <button className="outline" type="button" aria-label="Página siguiente" disabled={paginaActual === totalPaginas} onClick={() => setPagina(paginaActual + 1)}>›</button>
-        </div>}
+        <ControlesPaginacion {...paginacion.controles} numeradas={expandida} />
       </> : <><span>{visibles.length} de {filtradas.length} coincidencias en {incidencias.length} registros cargados</span><span>Ordenados por fecha de registro</span></>}</div>
     </section>
   </>

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { useActualizacionAutomatica } from "./useActualizacionAutomatica"
 import { solicitarAPI, type PerfilReal, type Rol } from "./api"
-import { Badge, Icon, MarcaObligatoria } from "./RealUI"
+import { PaginacionLocal, usePaginacionLocal, Badge, Icon, MarcaObligatoria } from "./RealUI"
 
 type Area = { id: string; nombre: string; activo: boolean }
 type Configuracion = { permisos_verificados?: boolean; permisos_alta_verificados?: boolean; edicion_habilitada: boolean; invitaciones_habilitadas: boolean; gestion_ampliada?: boolean; motivos: string[] }
@@ -128,8 +128,6 @@ export default function RealAdministration({ token, perfil }: { token: string; p
   const [filtroRol, setFiltroRol] = useState("")
   const [filtroArea, setFiltroArea] = useState("")
   const [filtroEstado, setFiltroEstado] = useState("")
-  const [pagina, setPagina] = useState(1)
-  const [porPagina, setPorPagina] = useState(10)
   const [edicion, setEdicion] = useState<Persona | "invitar" | null>(null)
   const [soloLectura, setSoloLectura] = useState(false)
   const [confirmacion, setConfirmacion] = useState<{ persona: Persona; accion: Accion } | null>(null)
@@ -268,7 +266,7 @@ export default function RealAdministration({ token, perfil }: { token: string; p
       })
       setConfirmacion(null); setMensaje(resultado.mensaje); setRecarga(x => x + 1)
       if (confirmacion.accion === "restaurar" || confirmacion.accion === "restaurar_habilitado") {
-        setFiltroEstado(""); setPagina(1)
+        setFiltroEstado(""); directorio.reiniciar()
       }
     } catch (fallo) { setError(mensajeError(fallo)) }
     finally { setGuardando(false) }
@@ -288,13 +286,12 @@ export default function RealAdministration({ token, perfil }: { token: string; p
     `${persona.nombre_completo} ${persona.usuario} ${persona.rol} ${nombresArea.get(persona.area_id) || ""}`
       .toLocaleLowerCase("es").includes(consulta)
   )
-  const totalPaginas = Math.max(1, Math.ceil(visibles.length / porPagina))
-  const paginaActual = Math.min(pagina, totalPaginas)
-  const desde = (paginaActual - 1) * porPagina
-  const registros = visibles.slice(desde, desde + porPagina)
+  const directorio = usePaginacionLocal(visibles)
+  const listadoAreas = usePaginacionLocal(areas)
+  const historial = usePaginacionLocal(auditoria ?? [])
 
   function limpiarFiltros() {
-    setBusqueda(""); setFiltroRol(""); setFiltroArea(""); setFiltroEstado(""); setPagina(1)
+    setBusqueda(""); setFiltroRol(""); setFiltroArea(""); setFiltroEstado(""); directorio.reiniciar()
   }
 
   async function consultarHistorial() {
@@ -342,16 +339,16 @@ export default function RealAdministration({ token, perfil }: { token: string; p
       </div>
       {vista === "usuarios" && <div className="admin-directory-body">
         <div className="admin-filters">
-          <label>Buscar<span className="admin-search-field"><Icon name="search" /><input placeholder="Nombre, usuario, rol o área…" value={busqueda} onChange={e => { setBusqueda(e.target.value); setPagina(1) }} /></span></label>
-          <label>Rol<select value={filtroRol} onChange={e => { setFiltroRol(e.target.value); setPagina(1) }}><option value="">Todos los roles</option>{roles.map(r => <option key={r}>{r}</option>)}</select></label>
-          <label>Área<select value={filtroArea} onChange={e => { setFiltroArea(e.target.value); setPagina(1) }}><option value="">Todas las áreas</option>{areas.map(a => <option key={a.id} value={a.id}>{a.nombre}</option>)}</select></label>
-          <label>Estado<select value={filtroEstado} onChange={e => { setFiltroEstado(e.target.value); setPagina(1) }}><option value="">Perfiles sin archivar</option><option value="habilitado">Habilitado</option><option value="deshabilitado">Deshabilitado</option>{configuracion?.gestion_ampliada && <><option value="pendiente">Pendiente de activación</option><option value="archivado">Archivado</option></>}</select></label>
+          <label>Buscar<span className="admin-search-field"><Icon name="search" /><input placeholder="Nombre, usuario, rol o área…" value={busqueda} onChange={e => { setBusqueda(e.target.value); directorio.reiniciar() }} /></span></label>
+          <label>Rol<select value={filtroRol} onChange={e => { setFiltroRol(e.target.value); directorio.reiniciar() }}><option value="">Todos los roles</option>{roles.map(r => <option key={r}>{r}</option>)}</select></label>
+          <label>Área<select value={filtroArea} onChange={e => { setFiltroArea(e.target.value); directorio.reiniciar() }}><option value="">Todas las áreas</option>{areas.map(a => <option key={a.id} value={a.id}>{a.nombre}</option>)}</select></label>
+          <label>Estado<select value={filtroEstado} onChange={e => { setFiltroEstado(e.target.value); directorio.reiniciar() }}><option value="">Perfiles sin archivar</option><option value="habilitado">Habilitado</option><option value="deshabilitado">Deshabilitado</option>{configuracion?.gestion_ampliada && <><option value="pendiente">Pendiente de activación</option><option value="archivado">Archivado</option></>}</select></label>
         </div>
         {hayFiltros && <button type="button" className="text-button admin-clear" onClick={limpiarFiltros}><Icon name="refresh" />Limpiar filtros</button>}
-        {cargando ? <div className="empty" role="status">Consultando directorio…</div> : registros.length ? <>
+        {cargando ? <div className="empty" role="status">Consultando directorio…</div> : directorio.total ? <>
           <div className="table-wrap" tabIndex={0} role="region" aria-label="Directorio de usuarios"><table>
             <thead><tr><th scope="col">Nombre</th><th scope="col">Usuario</th><th scope="col">Área</th><th scope="col">Rol</th><th scope="col">Estado</th>{configuracion?.gestion_ampliada && <th scope="col">Activación</th>}<th scope="col">Acciones</th></tr></thead>
-            <tbody>{registros.map(persona => <tr key={persona.id}>
+            <tbody>{directorio.registros.map(persona => <tr key={persona.id}>
               <td><div className="admin-person"><span className="admin-avatar" aria-hidden="true">{iniciales(persona.nombre_completo)}</span><strong>{persona.nombre_completo}</strong></div></td>
               <td>{persona.usuario}</td><td>{nombresArea.get(persona.area_id) || "Área no disponible"}</td>
               <td><span className={`admin-role admin-role-${persona.rol.toLowerCase()}`}>{persona.rol}</span></td>
@@ -360,26 +357,22 @@ export default function RealAdministration({ token, perfil }: { token: string; p
               <td><MenuPerfil persona={persona} propio={persona.id === perfil.id} configuracion={configuracion} abrir={abrir} pedirAccion={pedirAccion} /></td>
             </tr>)}</tbody>
           </table></div>
-          <div className="pagination admin-pagination"><span>Mostrando {desde + 1}–{desde + registros.length} de {visibles.length}</span><div>
-            <label>Por página <select value={porPagina} onChange={e => { setPorPagina(Number(e.target.value)); setPagina(1) }}>{[10, 25, 50].map(n => <option key={n}>{n}</option>)}</select></label>
-            <button type="button" className="outline" aria-label="Página anterior" onClick={() => setPagina(paginaActual - 1)} disabled={paginaActual === 1}>‹</button>
-            <span aria-live="polite">Página {paginaActual} de {totalPaginas}</span>
-            <button type="button" className="outline" aria-label="Página siguiente" onClick={() => setPagina(paginaActual + 1)} disabled={paginaActual === totalPaginas}>›</button>
-          </div></div>
+          <PaginacionLocal {...directorio} />
         </> : <div className="empty"><Icon name="users" /><h3>{error ? "Directorio no disponible" : "Sin usuarios para mostrar"}</h3>{!error && <p>{consulta || filtroRol || filtroArea || filtroEstado ? "Ajusta la búsqueda o los filtros." : "Los perfiles registrados aparecerán aquí."}</p>}</div>}
       </div>}
       {vista === "areas" && <div className="admin-directory-body">
-        <div className="admin-areas">{areas.map(dependencia => <div className="admin-area" key={dependencia.id}><span className="admin-symbol"><Icon name="reports" /></span><strong>{dependencia.nombre}</strong><Badge>{dependencia.activo ? "Activa" : "Inactiva"}</Badge></div>)}</div>
+        <div className="admin-areas">{listadoAreas.registros.map(dependencia => <div className="admin-area" key={dependencia.id}><span className="admin-symbol"><Icon name="reports" /></span><strong>{dependencia.nombre}</strong><Badge>{dependencia.activo ? "Activa" : "Inactiva"}</Badge></div>)}</div>
+        <PaginacionLocal {...listadoAreas} />
         {!cargando && !areas.length && <p className="help">No hay áreas disponibles.</p>}
       </div>}
       {vista === "historial" && <div className="admin-directory-body">
         {cargandoAuditoria && <p role="status">Consultando historial…</p>}
         {errorAuditoria && <p role="alert" className="auth-error">{errorAuditoria}</p>}
-        {auditoria && (auditoria.length ? <ul className="real-history admin-audit-list">{auditoria.map(a => <li key={a.id}>
+        {auditoria && (auditoria.length ? <><ul className="real-history admin-audit-list">{historial.registros.map(a => <li key={a.id}>
           <span className="admin-symbol"><Icon name="clock" /></span>
           <div><strong>{a.accion.toLocaleLowerCase("es").replaceAll("_", " ")}</strong><p>{nombresUsuario.get(a.usuario_id) || a.usuario_id} · Por {nombresUsuario.get(a.actor_id) || a.actor_id}</p></div>
           <time dateTime={a.fecha_registro}>{new Date(a.fecha_registro).toLocaleString("es-PE", { timeZone: "America/Lima" })}</time>
-        </li>)}</ul> : <p>Sin cambios administrativos registrados.</p>)}
+        </li>)}</ul><PaginacionLocal {...historial} /></> : <p>Sin cambios administrativos registrados.</p>)}
       </div>}
     </section>
     {edicion && <DialogoAdministrativo ocupado={guardando} cerrar={() => { setEdicion(null); setError("") }}>

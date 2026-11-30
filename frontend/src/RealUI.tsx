@@ -1,3 +1,63 @@
+import { useState } from "react"
+
+const tamanosPagina = [5, 10, 15]
+export const tamanoPaginaInicial = 10
+
+export function usePaginacionLocal<T>(registros: readonly T[], tamanoInicial = tamanoPaginaInicial) {
+  const [pagina, setPagina] = useState(1)
+  const [tamano, setTamano] = useState(tamanoInicial)
+  const totalPaginas = Math.max(1, Math.ceil(registros.length / tamano))
+  const paginaActual = Math.min(pagina, totalPaginas)
+  const inicio = (paginaActual - 1) * tamano
+  const reiniciar = () => setPagina(1)
+  const cambiarTamano = (valor: number) => {
+    setTamano(valor)
+    reiniciar()
+  }
+
+  return {
+    registros: registros.slice(inicio, inicio + tamano),
+    inicio,
+    total: registros.length,
+    reiniciar,
+    controles: { pagina: paginaActual, totalPaginas, tamano, cambiarPagina: setPagina, cambiarTamano },
+  }
+}
+
+type ControlesPaginacionProps = {
+  pagina: number
+  totalPaginas: number
+  tamano: number
+  cambiarPagina: (pagina: number) => void
+  cambiarTamano: (tamano: number) => void
+  bloqueado?: boolean
+  numeradas?: boolean
+}
+
+export function ControlesPaginacion({
+  pagina, totalPaginas, tamano, cambiarPagina, cambiarTamano, bloqueado, numeradas,
+}: ControlesPaginacionProps) {
+  return <div className="real-actions real-pagination-controls">
+    <label>Por página<select aria-label="Registros por página" value={tamano} disabled={bloqueado} onChange={e => cambiarTamano(Number(e.target.value))}>
+      {tamanosPagina.map(valor => <option value={valor} key={valor}>{valor}</option>)}
+    </select></label>
+    <button type="button" className="outline" aria-label="Página anterior" disabled={bloqueado || pagina <= 1} onClick={() => cambiarPagina(pagina - 1)}>‹</button>
+    {numeradas && totalPaginas > 1
+      ? Array.from({ length: totalPaginas }, (_, indice) => indice + 1).map(numero =>
+        <button type="button" className={numero === pagina ? "primary" : "outline"} key={numero} aria-label={`Página ${numero}`} aria-current={numero === pagina ? "page" : undefined} disabled={bloqueado} onClick={() => cambiarPagina(numero)}>{numero}</button>)
+      : <span aria-live="polite">Página {pagina} de {totalPaginas}</span>}
+    <button type="button" className="outline" aria-label="Página siguiente" disabled={bloqueado || pagina >= totalPaginas} onClick={() => cambiarPagina(pagina + 1)}>›</button>
+  </div>
+}
+
+export function PaginacionLocal({ inicio, total, controles }: ReturnType<typeof usePaginacionLocal>) {
+  if (!total) return null
+  return <div className="pagination incident-pagination">
+    <span role="status">Mostrando {inicio + 1}–{Math.min(inicio + controles.tamano, total)} de {total}</span>
+    <ControlesPaginacion {...controles} />
+  </div>
+}
+
 export function MarcaObligatoria() {
   return <span className="campo-obligatorio" aria-hidden="true"> *</span>
 }

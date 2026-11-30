@@ -14,7 +14,7 @@ import RealAccount from "./RealAccount"
 import RealAssignmentsPage from "./RealAssignmentsPage"
 import RealWork from "./RealWork"
 import RealReports from "./RealReports"
-import { Icon, MarcaObligatoria } from "./RealUI"
+import { Icon, MarcaObligatoria, PaginacionLocal, usePaginacionLocal } from "./RealUI"
 import { useActualizacionAutomatica } from "./useActualizacionAutomatica"
 import escudoGrocioPrado from "./assets/escudo-grocio-prado.png"
 import "./RealLogin.css"
@@ -153,6 +153,7 @@ function CampanaNotificaciones({ token, usuarioId, rol, abrir }: {
   }, [token, consultarAvisos])
 
   const pendientes = avisos.filter(aviso => !leidos.includes(aviso.id))
+  const listado = usePaginacionLocal(pendientes, 5)
   function ver(aviso: AvisoAsignacion | AvisoJefatura) {
     const nuevos = [aviso.id, ...leidos.filter(id => id !== aviso.id)].slice(0, 100)
     setLeidos(nuevos)
@@ -167,7 +168,7 @@ function CampanaNotificaciones({ token, usuarioId, rol, abrir }: {
       {!consultarAvisos && <p>No tienes notificaciones.</p>}
       {consultarAvisos && estado && <p role="status">{estado}</p>}
       {consultarAvisos && !estado && !pendientes.length && <p>No tienes notificaciones pendientes.</p>}
-      {pendientes.length > 0 && <ul>{pendientes.map(aviso => {
+      {pendientes.length > 0 && <ul>{listado.registros.map(aviso => {
         const fecha = "tipo" in aviso ? aviso.fecha : aviso.fecha_asignacion
         const evento = "tipo" in aviso && (aviso.tipo === "CREACION" ? "Nueva incidencia" : "Cierre técnico")
         return <li key={aviso.id}>
@@ -178,6 +179,7 @@ function CampanaNotificaciones({ token, usuarioId, rol, abrir }: {
           </button>
         </li>
       })}</ul>}
+      {pendientes.length > 5 && <PaginacionLocal {...listado} />}
     </div>
   </details>
 }

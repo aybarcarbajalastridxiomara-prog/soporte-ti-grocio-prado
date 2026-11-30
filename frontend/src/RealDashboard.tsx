@@ -201,7 +201,7 @@ export default function RealDashboard({ vista, perfil, incidencias, resumen, car
     <div className="real-dashboard-bottom">
       <RealTicketList incidencias={seleccionadas} cargando={cargando} disponible={Boolean(actualizado)} actualizado={actualizado}
         titulo={asistente ? "Mis asignaciones recientes" : practicante ? "Mis incidencias recientes" : representante ? "Solicitudes recientes de mi área" : "Incidencias recientes"}
-        descripcion="Vista rápida de los tres registros más recientes" limiteVisible={3} abrirDetalle={abrirDetalle}
+        descripcion="Vista rápida de los registros más recientes" recientes abrirDetalle={abrirDetalle}
         accion={<button className="text-button" onClick={() => navegar(tecnico ? "atencion" : "incidencias")}>{tecnico ? "Mis atenciones" : "Ver todas"}<Icon name="arrow" /></button>} />
       <div className="real-dashboard-side">
       {jefe && <BarrasAnalisis titulo="Áreas con más incidencias" icono="login-bars" grupos={porArea} total={seleccionadas.length} />}

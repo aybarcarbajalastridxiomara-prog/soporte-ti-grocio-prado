@@ -15,7 +15,7 @@ import RealPriority from "./RealPriority"
 import RealTechnicalReport from "./RealTechnicalReport"
 import RealAttachments from "./RealAttachments"
 import { descripcionPrioridad } from "./tiOperations"
-import { Badge, Icon } from "./RealUI"
+import { PaginacionLocal, usePaginacionLocal, Badge, Icon } from "./RealUI"
 
 type Props = {
   token: string
@@ -98,6 +98,9 @@ export default function RealTicketDetail({ token, ticket, rol, onVolver }: Props
   const [mensajeAsignacion, setMensajeAsignacion] = useState("")
 
   useEffect(() => { setMensajeAsignacion("") }, [ticket.id])
+
+  const atenciones = usePaginacionLocal(intervenciones)
+  const historial = usePaginacionLocal(eventos)
 
   async function cargar(signal: AbortSignal) {
     const id = encodeURIComponent(ticket.id)
@@ -258,7 +261,7 @@ export default function RealTicketDetail({ token, ticket, rol, onVolver }: Props
       {!cargando && detalle && seccion === "atenciones" && (
         <section style={{ display: "grid", gap: 12 }}>
           {intervenciones.length === 0 && <div style={panel}>Todavía no hay atenciones técnicas registradas.</div>}
-          {intervenciones.map((item) => (
+          {atenciones.registros.map((item) => (
             <article key={item.id} style={{ ...panel, display: "grid", gap: 12 }}>
               <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8 }}>
                 <strong style={{ color: "#182b46" }}>Atención técnica{item.ciclo_atencion ? ` · Ciclo ${item.ciclo_atencion}` : ""}</strong>
@@ -272,6 +275,7 @@ export default function RealTicketDetail({ token, ticket, rol, onVolver }: Props
               </span>
             </article>
           ))}
+          <PaginacionLocal {...atenciones} />
         </section>
       )}
 
@@ -280,7 +284,7 @@ export default function RealTicketDetail({ token, ticket, rol, onVolver }: Props
       {!cargando && detalle && seccion === "historial" && (
         <section style={{ display: "grid", gap: 12 }}>
           {eventos.length === 0 && <div style={panel}>Todavía no hay eventos en el historial.</div>}
-          {eventos.map((evento) => (
+          {historial.registros.map((evento) => (
             <article key={evento.id} style={{ ...panel, display: "grid", gap: 7 }}>
               <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8 }}>
                 <strong style={{ color: "#182b46" }}>{evento.accion === "CIERRE_PRESERVADO" ? "Cierre anterior conservado" : evento.accion}</strong>
@@ -291,6 +295,7 @@ export default function RealTicketDetail({ token, ticket, rol, onVolver }: Props
               </p>
             </article>
           ))}
+          <PaginacionLocal {...historial} />
         </section>
       )}
     </div>

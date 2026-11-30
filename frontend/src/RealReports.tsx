@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import type { IncidenciaReal } from "./api"
-import { Badge, BannerInstitucional, Icon, VerIncidencia } from "./RealUI"
+import { ControlesPaginacion, tamanoPaginaInicial, Badge, BannerInstitucional, Icon, VerIncidencia } from "./RealUI"
 import { useActualizacionAutomatica } from "./useActualizacionAutomatica"
 import { consultarCatalogosReporte, consultarReporte, descargarReporte, filtrosVacios,
   type CatalogosReporte, type FiltrosReporte, type GrupoReporte, type ReporteReal } from "./reportes"
@@ -24,7 +24,7 @@ export default function RealReports({ token, abrirDetalle }: { token: string; ab
   const [catalogos, setCatalogos] = useState<CatalogosReporte | null>(null)
   const [reporte, setReporte] = useState<ReporteReal | null>(null)
   const [pagina, setPagina] = useState(1)
-  const [tamano, setTamano] = useState(25)
+  const [tamano, setTamano] = useState(tamanoPaginaInicial)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState("")
   const [errorCatalogos, setErrorCatalogos] = useState("")
@@ -136,8 +136,7 @@ export default function RealReports({ token, abrirDetalle }: { token: string; ab
       </tr>)}</tbody></table></div>
       {(!reporte || !reporte.incidencias.length) && <div className="empty" role="status"><Icon name="reports" /><h3>{cargando ? "Preparando reporte…" : error ? "Reporte no disponible" : reporte?.resumen.total ? "Página sin registros" : "Sin incidencias para estos filtros"}</h3><p>{error ? "Actualiza para reintentar. Los errores no representan un total de cero." : "Conservamos las cabeceras y los totales reales, incluidos los ceros."}</p></div>}
       <div className="pagination report-pagination"><span>{reporte ? `${primero}–${ultimo} de ${reporte.resumen.total} coincidencias` : "Sin resultados disponibles"}</span>
-        <div className="real-actions"><label>Por página<select aria-label="Registros por página" value={tamano} disabled={cargando || !!exportando} onChange={e => { setTamano(Number(e.target.value)); setPagina(1) }}>{[25, 50, 100].map(n => <option key={n}>{n}</option>)}</select></label>
-          <button className="outline" disabled={cargando || !!exportando || !reporte || pagina <= 1} onClick={() => setPagina(p => p - 1)}>Anterior</button><span>Página {pagina} de {Math.max(1, reporte?.total_paginas || 0)}</span><button className="outline" disabled={cargando || !!exportando || !reporte || pagina >= reporte.total_paginas} onClick={() => setPagina(p => p + 1)}>Siguiente</button></div></div>
+        <ControlesPaginacion tamano={tamano} pagina={pagina} totalPaginas={Math.max(1, reporte?.total_paginas ?? 0)} bloqueado={cargando || !!exportando || !reporte} cambiarPagina={setPagina} cambiarTamano={valor => { setTamano(valor); setPagina(1) }} /></div>
     </section>
   </div>
 }
