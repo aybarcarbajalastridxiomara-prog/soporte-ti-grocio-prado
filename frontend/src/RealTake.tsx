@@ -28,6 +28,8 @@ export default function RealTake({ token, ticketId, onActualizada }: {token: str
     } catch (e) { setError(e instanceof Error ? e.message : "No se pudo tomar la incidencia."); setRecarga(n => n + 1) }
     finally { setOcupado(false) }
   }
+  if (contexto && !contexto.puede_tomar && !error) return null
+
   return <section className="card real-form real-operation" aria-label="Toma autorizada">
     <h3><Icon name="login-headset" />Atender esta incidencia</h3>
     {error && <p role="alert" className="auth-error">{error}</p>}

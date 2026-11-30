@@ -138,6 +138,8 @@ export default function RealTicketDetail({ token, ticket, rol, onVolver }: Props
 
   useActualizacionAutomatica(!cargando, cargar, token)
 
+  const cerrada = (detalle?.estado ?? ticket.estado) === "Cerrado"
+  const puedeEditar = !cargando && detalle !== null && !cerrada
   const tabs: { id: Seccion; nombre: string; icono: string; cantidad?: number }[] = [
     { id: "resumen", nombre: "Resumen", icono: "clipboard" },
     { id: "atenciones", nombre: "Atenciones", icono: "login-headset", cantidad: intervenciones.length },
@@ -169,10 +171,10 @@ export default function RealTicketDetail({ token, ticket, rol, onVolver }: Props
         </p>
       )}
 
-      {rol && !cargando && detalle && <RealPriority token={token} ticketId={ticket.id} rol={rol} onActualizada={() => setRecarga(n => n + 1)} />}
-      {rol && ["JEFE", "ASISTENTE", "PRACTICANTE"].includes(rol) && !cargando && detalle && detalle.estado !== "Cerrado" &&
+      {rol && puedeEditar && detalle?.prioridad == null && <RealPriority token={token} ticketId={ticket.id} rol={rol} onActualizada={() => setRecarga(n => n + 1)} />}
+      {rol && ["JEFE", "ASISTENTE", "PRACTICANTE"].includes(rol) && puedeEditar &&
         <RealTake token={token} ticketId={ticket.id} onActualizada={() => setRecarga(n => n + 1)} />}
-      {rol === "JEFE" && !cargando && detalle && (
+      {rol === "JEFE" && puedeEditar && (
         <RealAssignment
           token={token}
           ticketId={ticket.id}
@@ -186,8 +188,7 @@ export default function RealTicketDetail({ token, ticket, rol, onVolver }: Props
       
       {rol &&
         ["JEFE", "ASISTENTE", "PRACTICANTE"].includes(rol) &&
-        !cargando &&
-        detalle && (
+        puedeEditar && (
           <RealTechnicalActions
             token={token}
             ticketId={ticket.id}
@@ -198,7 +199,7 @@ export default function RealTicketDetail({ token, ticket, rol, onVolver }: Props
       )}
 
       
-     {rol === "REPRESENTANTE" && !cargando && detalle && (
+     {rol === "REPRESENTANTE" && cerrada && !cargando && detalle && (
        <RealVerification
          token={token}
          ticketId={ticket.id}
@@ -273,7 +274,7 @@ export default function RealTicketDetail({ token, ticket, rol, onVolver }: Props
         </section>
       )}
 
-      {!cargando && detalle && seccion === "resumen" && <RealAttachments token={token} ticketId={ticket.id} />}
+      {!cargando && detalle && seccion === "resumen" && <RealAttachments token={token} ticketId={ticket.id} soloLectura={cerrada} />}
 
       {!cargando && detalle && seccion === "historial" && (
         <section style={{ display: "grid", gap: 12 }}>

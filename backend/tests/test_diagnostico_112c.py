@@ -98,6 +98,27 @@ class Diagnostico112C(unittest.TestCase):
                 duracion_minutos=10, es_solucion_final=False))
             db.commit()
 
+    @patch("app.routes.operaciones_ti.esquema_v4_disponible", return_value=False)
+    def test_prioridad_oficial_y_cierre_bloquean_la_edicion(self, _detectar_esquema):
+        abierta = self.ticket()
+        cerrada = self.ticket("Cerrado")
+        with Session(self.engine) as db:
+            db.get(Incidencia, abierta).prioridad = "Media"
+            db.commit()
+
+        for id_, oficial in ((abierta, "Media"), (cerrada, None)):
+            contexto = self.client.get(f"/api/incidencias/{id_}/contexto-prioridad")
+            self.assertEqual(contexto.status_code, 200)
+            self.assertFalse(contexto.json()["puede_establecer"])
+            self.assertEqual(contexto.json()["oficial"], oficial)
+            respuesta = self.client.post(f"/api/incidencias/{id_}/prioridad", json={
+                "prioridad": "Alta", "justificacion": "Intento de edición",
+                "ciclo_actual": 1, "version": None, "anterior": oficial,
+            })
+            self.assertEqual(respuesta.status_code, 403)
+            with Session(self.engine) as db:
+                self.assertEqual(db.get(Incidencia, id_).prioridad, oficial)
+
     def test_avisos_jefatura_separan_altas_y_cierres_historicos_por_rol(self):
         id_ = self.ticket("En revisión")
         eventos = []

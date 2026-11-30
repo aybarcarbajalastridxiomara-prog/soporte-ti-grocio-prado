@@ -22,14 +22,15 @@ export default function RealPriority({ token, ticketId, rol, onActualizada }: {t
     }).catch(e => { if (vigente) setError(e instanceof Error ? e.message : "No se pudo consultar la prioridad.") })
     return () => { vigente = false }
   }, [token, ticketId, recarga])
-  const autorizado = (rol === "JEFE" || rol === "ASISTENTE") && contexto?.puede_establecer
+  const autorizado = (rol === "JEFE" || rol === "ASISTENTE") &&
+    contexto?.puede_establecer && contexto.oficial === null
   async function guardar(e: FormEvent) {
     e.preventDefault()
     if (!escritura || !autorizado || !contexto || !prioridad || ocupado) return
     setOcupado(true); setError("")
     try {
       const actual = await consultarPrioridad(token, ticketId)
-      if (actual.version !== contexto.version || actual.ciclo_actual !== contexto.ciclo_actual || actual.oficial !== contexto.oficial || actual.operacion !== contexto.operacion) {
+      if (!actual.puede_establecer || actual.version !== contexto.version || actual.ciclo_actual !== contexto.ciclo_actual || actual.oficial !== contexto.oficial || actual.operacion !== contexto.operacion) {
         throw new Error("La prioridad o la autorización cambiaron. Actualiza antes de continuar.")
       }
       await establecerPrioridad(token, ticketId, contexto, prioridad, motivo)

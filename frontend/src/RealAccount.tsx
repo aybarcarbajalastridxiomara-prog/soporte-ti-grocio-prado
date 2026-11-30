@@ -1,15 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { cambiarClaveReal, consultarUsuarioAuth, sesionReal, type PerfilReal } from "./api"
 import { Icon } from "./RealUI"
-import type { TemaReal } from "./RealApp"
 
 function CampoCuenta({ nombre, valor, icono }: { nombre: string; valor: string; icono: string }) {
   return <label>{nombre}<span className="account-input"><Icon name={icono} /><input readOnly value={valor} /></span></label>
 }
 
-export default function RealAccount({ token, perfil, alCambiarClave, tema, cambiarTema }: {
+export default function RealAccount({ token, perfil, alCambiarClave }: {
   token: string; perfil: PerfilReal; alCambiarClave: () => void
-  tema: TemaReal; cambiarTema: (preferencia: TemaReal) => void
 }) {
   const [correo, setCorreo] = useState("")
   const [errorCorreo, setErrorCorreo] = useState("")
@@ -49,8 +47,7 @@ export default function RealAccount({ token, perfil, alCambiarClave, tema, cambi
   }
   const iniciales = perfil.nombre_completo.trim().split(/\s+/).slice(0, 2).map(parte => parte[0]).join("").toUpperCase()
   const secciones = [{ id: "datos", titulo: "Información de la cuenta", icono: "user" },
-    { id: "seguridad", titulo: "Seguridad", icono: "login-lock" },
-    { id: "preferencias", titulo: "Preferencias", icono: "login-monitor" }]
+    { id: "seguridad", titulo: "Seguridad", icono: "login-lock" }]
   const claves = [{ id: "actual", titulo: "Contraseña actual", valor: actual, cambiar: setActual },
     { id: "nueva", titulo: "Nueva contraseña", valor: nueva, cambiar: setNueva },
     { id: "confirmar", titulo: "Confirmar nueva contraseña", valor: confirmacion, cambiar: setConfirmacion }]
@@ -91,12 +88,6 @@ export default function RealAccount({ token, perfil, alCambiarClave, tema, cambi
             {error && <p role="alert" className="auth-error">{error}</p>}
             <button className="primary" type="submit" disabled={ocupado || !correo || Boolean(errorCorreo)}><Icon name="tool" />{ocupado ? "Actualizando…" : "Cambiar contraseña"}</button>
           </form>
-        </section>
-        <section id="cuenta-preferencias" tabIndex={-1} className="card account-pane">
-          <div className="account-pane-title"><Icon name="login-monitor" /><div><h3>Preferencias</h3><p>Personaliza la interfaz en este navegador.</p></div></div>
-          <div className="account-pane-content account-preference"><strong>Tema de la interfaz</strong><div className="account-theme">
-            {(["claro", "oscuro"] as const).map(opcion => <button type="button" key={opcion} aria-pressed={tema === opcion} onClick={() => cambiarTema(opcion)}>{opcion === "claro" ? "Claro" : "Oscuro"}</button>)}
-          </div></div>
         </section>
       </div>
     </div>

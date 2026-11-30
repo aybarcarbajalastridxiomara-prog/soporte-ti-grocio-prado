@@ -176,7 +176,7 @@ class FuncionesV3(unittest.TestCase):
             self.assertIsNone(c["provisional"])
             self.assertIsNone(c["version"])
 
-    def test_jefe_confirma_modifica_y_rechaza_version_o_ciclo_obsoleto(self):
+    def test_jefe_confirma_una_vez_y_rechaza_version_o_ciclo_obsoleto(self):
         id_ = self.crear()
         anterior = self.contexto(id_)
         r = self.prioridad(id_, "JEFE", "Media", anterior)
@@ -184,13 +184,14 @@ class FuncionesV3(unittest.TestCase):
         self.assertEqual(r.json()["oficial"], "Media")
         self.assertEqual(r.json()["actor_id"], str(self.ids["JEFE"]))
         self.assertTrue(r.json()["fecha"])
+        self.assertFalse(r.json()["puede_establecer"])
         self.assertEqual(self.prioridad(id_, "JEFE", "Baja", anterior).status_code, 409)
         self.assertEqual(self.prioridad(id_, "JEFE", ciclo_actual=999).status_code, 409)
         actual = self.contexto(id_)
-        self.assertEqual(self.prioridad(id_, "JEFE", "Baja", actual).status_code, 201)
+        self.assertEqual(self.prioridad(id_, "JEFE", "Baja", actual).status_code, 403)
         row = self.fila("SELECT descripcion,usuario_id FROM public.historial_incidencias WHERE incidencia_id=:id AND accion='PRIORIDAD_CONFIRMADA' ORDER BY fecha_registro DESC LIMIT 1", id=UUID(id_))
         datos = json.loads(row["descripcion"])
-        self.assertEqual((datos["anterior"], datos["nueva"], datos["ciclo"]), ("Media", "Baja", 1))
+        self.assertEqual((datos["anterior"], datos["nueva"], datos["ciclo"]), (None, "Media", 1))
         self.assertEqual(row["usuario_id"], self.ids["JEFE"])
 
     def test_provisional_no_es_oficial_y_solo_jefe_la_revisa(self):

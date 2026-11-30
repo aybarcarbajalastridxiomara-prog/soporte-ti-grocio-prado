@@ -1004,41 +1004,15 @@
 .real-app .account-state { display: flex; align-items: center; gap: 7px; margin: 0; padding: 7px 10px; border-radius: 8px; font-weight: 650; background: #f4eee0; color: #73500d; }
 .real-app .account-state.enabled { background: #e0f7ec; color: #12593a; }
 .real-app .account-pane-content > button { justify-self: center; }
-.real-app .account-preference { grid-template-columns: 1fr auto; align-items: center; }
-.real-app .account-theme { display: flex; gap: 5px; padding: 4px; border: 1px solid var(--form-frame, #d5e3f5); border-radius: 10px; }
-.real-app .account-theme button { border: 0; border-radius: 6px; padding: 8px 12px; background: transparent; color: var(--form-ink, #163b66); }
-.real-app .account-theme button[aria-pressed="true"] { background: #dbeeff; color: #0756a2; font-weight: 700; }
 .real-app.forms-refresh .real-reports .report-filter-card > .section-head { gap: 12px; flex-wrap: wrap; }
 .real-app .report-breakdown h3 { display: flex; align-items: center; gap: 7px; }
 .real-app .report-breakdown h3 .icon { color: var(--form-accent, #075ab5); }
 .real-app .real-reports .kpi-icon.violet { background: #eae3ff; color: #5e3cb1; }
 
-.real-app[data-tema="oscuro"] {
-  color-scheme: dark;
-  --form-ink: #e3edfa;
-  --form-muted: #b3c6df;
-  --form-frame: #364f6e;
-  --form-accent: #8ecaff;
-  --form-hero: linear-gradient(110deg, #172d46, #233c59);
-  --form-surface: #14253a;
-  color: #e3edfa;
-  background: #101d2e;
-}
-.real-app[data-tema="oscuro"] :is(.content, .page, .topbar) { color: #e3edfa; background: #101d2e; }
-.real-app[data-tema="oscuro"] :is(.card, .modal, .kpi, .admin-card, .admin-action-menu) { background: #14253a; border-color: #364f6e; color: #e3edfa; }
-.real-app[data-tema="oscuro"] :is(.card, .modal, .kpi, .admin-card, .topbar, .page-title-row) :is(h1, h2, h3, h4, label, .help, .code, .breadcrumb) { color: #e3edfa; }
-.real-app[data-tema="oscuro"] :is(input, select, textarea, button.outline, .admin-search-field, .admin-menu-trigger) { background: #172d46; color: #e3edfa; border-color: #526e8b; }
-.real-app[data-tema="oscuro"] :is(th, .admin-tabs, .report-applied span, .notice, .section-head, .form-section-title) { background: #203a54; border-color: #364f6e; color: #e3edfa; }
-.real-app[data-tema="oscuro"] td { background: #14253a; border-color: #364f6e; color: #e3edfa; }
-.real-app[data-tema="oscuro"] .admin-action-menu button { color: #e3edfa; }
-.real-app[data-tema="oscuro"] .admin-action-menu button:not(:disabled):hover { background: #203a54; }
-.real-app[data-tema="oscuro"] .admin-action-menu .admin-menu-eliminar { color: #ffb3b3; }
 
 @media (max-width: 520px) {
   .real-app .account-summary { flex-wrap: wrap; gap: 12px; }
   .real-app .account-last-access { width: 100%; border: 0; padding: 0; }
-  .real-app .account-preference { grid-template-columns: 1fr; }
-  .real-app .account-theme { width: fit-content; }
 }
 
 /* Listado principal de incidencias */
@@ -1111,11 +1085,6 @@
 .real-app .incident-pagination .real-actions { flex-wrap: wrap; gap: 5px; }
 .real-app .incident-pagination button { min-width: 32px; padding-inline: 8px; }
 .real-app .incident-pagination button[aria-current="page"] { background: #0f64b5; border-color: #0f64b5; color: #fff; }
-.real-app[data-tema="oscuro"] .incident-hero { background: var(--form-hero); color: var(--form-ink); }
-.real-app[data-tema="oscuro"] .incident-hero p { color: var(--form-muted); }
-.real-app[data-tema="oscuro"] .incident-filter-grid :is(select, .incident-search) { background: #172d46; border-color: #526e8b; }
-.real-app[data-tema="oscuro"] .incident-directory .real-ticket-table th { background: #203a54; }
-.real-app[data-tema="oscuro"] .incident-directory .real-ticket-table tbody tr:nth-child(even) td { background: #192c43; }
 
 @media (max-width: 1180px) {
   .real-app .incident-directory .incident-filter-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -1157,8 +1126,6 @@
 .real-app .incident-detail-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
 .real-app .incident-detail-tabs button { display: flex; align-items: center; gap: 7px; padding: 8px 12px; border: 1px solid #c7dbf3; border-radius: 8px; background: #edf5ff; color: #124773; }
 .real-app .incident-detail-tabs button[aria-pressed="true"] { background: #0b62b6; color: #fff; border-color: #0b62b6; }
-.real-app[data-tema="oscuro"] .incident-detail-field p { color: var(--form-ink) !important; }
-.real-app[data-tema="oscuro"] .incident-detail-description { background: #203a54; color: var(--form-ink); }
 .real-app .assignment-notifications { position: relative; }
 .real-app .assignment-notifications > summary { display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 1px solid #cddff3; border-radius: 10px; background: #e6f1ff; color: #184878; cursor: pointer; }
 .real-app .assignment-notifications > summary::-webkit-details-marker { display: none; }
@@ -1232,11 +1199,6 @@
 .real-app .real-admin .admin-audit-list strong { text-transform: capitalize; }
 .real-app .real-admin .admin-audit-list p { margin: 2px 0 0; }
 .real-app .real-admin .admin-audit-list time { color: var(--form-muted, #44607d); font-size: .82rem; }
-.real-app[data-tema="oscuro"] .real-admin .admin-card { background: var(--form-surface); border-color: var(--form-frame); }
-.real-app[data-tema="oscuro"] .real-admin .admin-tabs button { color: var(--form-muted); }
-.real-app[data-tema="oscuro"] .real-admin .admin-tabs button[aria-pressed="true"] { color: var(--form-accent); border-bottom-color: var(--form-accent); }
-.real-app[data-tema="oscuro"] .real-admin .admin-directory th { background: #203a54; }
-.real-app[data-tema="oscuro"] .real-admin .admin-directory tr:nth-child(even) td { background: #192c43; }
 
 @media (max-width: 620px) {
   .real-app .admin-hero-art { display: none; }
@@ -1298,8 +1260,6 @@
 .real-app .real-reports .report-results td:nth-child(7) { min-width: 110px; max-width: 165px; white-space: normal; overflow-wrap: anywhere; }
 .real-app .real-reports .report-results .badge, .real-app .real-reports .report-results .row-action { white-space: nowrap; }
 .real-app .real-reports .report-results tbody tr:nth-child(even) td { background: #f7faff; }
-.real-app[data-tema="oscuro"] .real-reports .report-results th { background: #203a54; }
-.real-app[data-tema="oscuro"] .real-reports .report-results tbody tr:nth-child(even) td { background: #192c43; }
 @media (min-width: 741px) {
   .real-app .real-reports .report-breakdowns { grid-template-columns: repeat(3,minmax(0,1fr)); }
 }

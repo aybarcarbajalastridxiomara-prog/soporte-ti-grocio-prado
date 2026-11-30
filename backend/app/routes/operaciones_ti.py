@@ -100,7 +100,7 @@ def preparar_contexto(db: Session, ticket: Incidencia, usuario: Usuario, v4: boo
     evento, datos = ultimo if ultimo else (None, None)
     provisional = datos.nueva if datos and datos.provisional and ticket.prioridad is None else None
     puede = usuario.rol == "JEFE"
-    motivo = "El JEFE puede confirmar o modificar la prioridad con justificación."
+    motivo = "El JEFE puede confirmar la prioridad con justificación."
     if usuario.rol != "JEFE":
         puede = False
         motivo = "La prioridad oficial corresponde al JEFE."
@@ -113,7 +113,13 @@ def preparar_contexto(db: Session, ticket: Incidencia, usuario: Usuario, v4: boo
             puede = propia
             if puede:
                 motivo = "Solo prioridad inicial provisional por AUTOTOMA, pendiente de revisión del JEFE."
-    if not observacion_previa(db, ticket.id, ciclo):
+    if ticket.estado == "Cerrado":
+        puede = False
+        motivo = "Una incidencia cerrada es de solo consulta."
+    elif ticket.prioridad is not None:
+        puede = False
+        motivo = "La prioridad oficial ya fue confirmada."
+    elif not observacion_previa(db, ticket.id, ciclo):
         puede = False
         motivo = "El ciclo no tiene una observación anterior válida."
     return ContextoPrioridad(incidencia_id=ticket.id, ciclo_actual=ciclo, impacto=ticket.impacto,
