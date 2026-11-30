@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react"
 import { solicitarAPI } from "./api"
 import { guardarAsignacion, type ContextoAsignacion } from "./assignmentOperations"
 
-import { Icon } from "./RealUI"
+import { Icon, MarcaObligatoria } from "./RealUI"
 
 type Tecnico = { id: string; nombre_completo: string; usuario: string; rol: "ASISTENTE" | "PRACTICANTE" }
 type Props = { token: string; ticketId: string; onAsignada: () => void; selectorIncidencia?: ReactNode }
@@ -65,8 +65,8 @@ export default function RealAssignment({ token, ticketId, onAsignada, selectorIn
     {plegado && <>{selectorIncidencia}{disponible && escrituraHabilitada &&
       <button type="button" className="outline" onClick={() => setMostrarReasignacion(true)}>Reasignar incidencia</button>}</>}
     {!plegado && <form onSubmit={asignar}>
-      <div className={selectorIncidencia ? "form-row" : ""}>{selectorIncidencia && <fieldset className="assignment-selection" disabled={guardando}>{selectorIncidencia}</fieldset>}<label>Responsable autorizado<select value={seleccion} onChange={e => setSeleccion(e.target.value)} required disabled={guardando || cargando || !escrituraHabilitada || !disponible}><option value="">{ticketId ? "Seleccione asistente o practicante" : "Seleccione primero una incidencia"}</option>{elegibles.map(t => <option key={t.id} value={t.id}>{t.nombre_completo} · {t.rol}</option>)}</select></label></div>
-      {reasignando && <label>Motivo de la reasignación<textarea value={motivo} onChange={e => setMotivo(e.target.value)} minLength={5} maxLength={500} required disabled={!escrituraHabilitada || !disponible || guardando || cargando} /></label>}
+      <div className={selectorIncidencia ? "form-row" : ""}>{selectorIncidencia && <fieldset className="assignment-selection" disabled={guardando}>{selectorIncidencia}</fieldset>}<label><span>Responsable autorizado<MarcaObligatoria /></span><select value={seleccion} onChange={e => setSeleccion(e.target.value)} required disabled={guardando || cargando || !escrituraHabilitada || !disponible}><option value="">{ticketId ? "Seleccione asistente o practicante" : "Seleccione primero una incidencia"}</option>{elegibles.map(t => <option key={t.id} value={t.id}>{t.nombre_completo} · {t.rol}</option>)}</select></label></div>
+      {reasignando && <label><span>Motivo de la reasignación<MarcaObligatoria /></span><textarea value={motivo} onChange={e => setMotivo(e.target.value)} minLength={5} maxLength={500} required disabled={!escrituraHabilitada || !disponible || guardando || cargando} /></label>}
       {!cargando && ticketId && disponible && !elegibles.length && <p role="status" className="help">No hay otros asistentes ni practicantes habilitados disponibles.</p>}
       {!escrituraHabilitada && <p className="notice observation-notice">Registro de asignaciones deshabilitado en este entorno hasta autorizar pruebas.</p>}
       <div className="real-actions"><button type="submit" className="primary" disabled={!escrituraHabilitada || !disponible || cargando || guardando || !seleccion || (reasignando && motivo.trim().length < 5)}><Icon name="check" />{guardando ? "Registrando…" : reasignando ? "Guardar reasignación" : "Asignar incidencia"}</button><button type="button" className="outline" disabled={!ticketId || guardando || cargando} onClick={() => { setError(""); setMensaje(""); setRecarga(n => n + 1) }}><Icon name="refresh" />Actualizar disponibilidad</button></div>

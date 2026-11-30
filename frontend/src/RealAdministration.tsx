@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { useActualizacionAutomatica } from "./useActualizacionAutomatica"
 import { solicitarAPI, type PerfilReal, type Rol } from "./api"
-import { Badge, Icon } from "./RealUI"
+import { Badge, Icon, MarcaObligatoria } from "./RealUI"
 
 type Area = { id: string; nombre: string; activo: boolean }
 type Configuracion = { permisos_verificados?: boolean; permisos_alta_verificados?: boolean; edicion_habilitada: boolean; invitaciones_habilitadas: boolean; gestion_ampliada?: boolean; motivos: string[] }
@@ -391,25 +391,25 @@ export default function RealAdministration({ token, perfil }: { token: string; p
       </div>
       <form onSubmit={guardar}>
         <div className={invitando ? "admin-profile-fields admin-invitation-fields" : "admin-profile-fields"}>
-          <label>Nombre completo<input autoFocus={!soloLectura} value={nombre} onChange={e => cambiarNombre(e.target.value)} required maxLength={150} readOnly={soloLectura} disabled={guardando} /></label>
-          <label><span id="admin-usuario-etiqueta">Usuario</span><input aria-labelledby="admin-usuario-etiqueta" value={usuario} onChange={e => {
+          <label><span>Nombre completo{!soloLectura && <MarcaObligatoria />}</span><input autoFocus={!soloLectura} value={nombre} onChange={e => cambiarNombre(e.target.value)} required maxLength={150} readOnly={soloLectura} disabled={guardando} /></label>
+          <label><span id="admin-usuario-etiqueta">Usuario{!soloLectura && <MarcaObligatoria />}</span><input aria-labelledby="admin-usuario-etiqueta" value={usuario} onChange={e => {
             setUsuarioEditado(true)
             setUsuario(invitando ? normalizarUsuario(e.target.value).replace(/\s/g, "") : e.target.value)
           }} required minLength={3} maxLength={80} pattern={invitando ? "[a-z0-9][a-z0-9_.\\-]*" : "[a-zA-Z0-9][a-zA-Z0-9_.\\-]*"} readOnly={soloLectura} disabled={guardando}
             aria-invalid={usuarioOcupado || undefined} aria-describedby={invitando ? "admin-invitacion-usuario" : undefined} />
             {invitando && <small id="admin-invitacion-usuario" role={usuarioOcupado ? "status" : undefined}>{usuarioOcupado ? "Este usuario ya está registrado." : "Sugerido a partir del nombre. Puedes editarlo."}</small>}
           </label>
-          <label className="admin-profile-email"><span><Icon name={edicion === "invitar" ? "login-mail" : "login-lock"} />Correo institucional</span>
+          <label className="admin-profile-email"><span><Icon name={edicion === "invitar" ? "login-mail" : "login-lock"} /><span>Correo institucional{invitando && <MarcaObligatoria />}</span></span>
             {edicion === "invitar" ? <input type="email" value={correo} onChange={e => setCorreo(e.target.value)} required maxLength={254} disabled={guardando} />
               : <><input value={correoPerfil?.id !== edicion.id ? "Consultando Supabase Auth…" : correoPerfil.error ? "Error de consulta" : correoPerfil.valor || "Sin correo registrado"} readOnly aria-describedby={correoPerfil?.error ? "admin-correo-aviso" : undefined} />
                 {correoPerfil?.error && <small id="admin-correo-aviso" role="status">{correoPerfil.error}</small>}</>}
           </label>
-          <label>Rol<select value={rol} onChange={e => setRol(e.target.value as Rol)} disabled={guardando || propiasCredenciales || soloLectura}>{(invitando ? rolesInvitables : roles).map(opcion => <option key={opcion}>{opcion}</option>)}</select></label>
+          <label><span>Rol{!soloLectura && !propiasCredenciales && <MarcaObligatoria />}</span><select aria-required={!soloLectura && !propiasCredenciales} value={rol} onChange={e => setRol(e.target.value as Rol)} disabled={guardando || propiasCredenciales || soloLectura}>{(invitando ? rolesInvitables : roles).map(opcion => <option key={opcion}>{opcion}</option>)}</select></label>
           {invitacionTecnica
             ? <label className="admin-invitation-area"><span id="admin-area-etiqueta">Área</span><input aria-labelledby="admin-area-etiqueta" value={areaInformatica?.nombre || "Informática no está disponible"} readOnly />
                 <small>{areaInformatica ? "Se asigna automáticamente al personal de Informática." : "El área debe estar activa para enviar la invitación."}</small>
               </label>
-            : <label className={invitando ? "admin-invitation-area" : undefined}>Área<select value={area} onChange={e => setArea(e.target.value)} required disabled={guardando || soloLectura}><option value="">Seleccionar área</option>{areas.filter(a => a.activo || (!invitando && a.id === area)).map(a => <option key={a.id} value={a.id}>{a.nombre}{!a.activo ? " (inactiva)" : ""}</option>)}</select></label>}
+            : <label className={invitando ? "admin-invitation-area" : undefined}><span>Área{!soloLectura && <MarcaObligatoria />}</span><select value={area} onChange={e => setArea(e.target.value)} required disabled={guardando || soloLectura}><option value="">Seleccionar área</option>{areas.filter(a => a.activo || (!invitando && a.id === area)).map(a => <option key={a.id} value={a.id}>{a.nombre}{!a.activo ? " (inactiva)" : ""}</option>)}</select></label>}
         </div>
         {propiasCredenciales && !soloLectura && <p className="help">Tu rol se protege para conservar el acceso de la jefatura.</p>}
         {invitando && <label className="checkline"><input type="checkbox" checked={habilitadoAlta} onChange={e => setHabilitadoAlta(e.target.checked)} disabled={guardando} />Perfil habilitado al completar su activación</label>}

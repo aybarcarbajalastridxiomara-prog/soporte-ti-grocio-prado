@@ -1,7 +1,7 @@
 /** Paso 110D3 - Intervencion y cierre con rutas V3/V4 segun ciclo real. */
 import { useEffect, useState, type CSSProperties, type FormEvent } from "react"
 import { solicitarAPI } from "./api"
-import { Icon } from "./RealUI"
+import { Icon, MarcaObligatoria } from "./RealUI"
 
 type Contexto = {
   incidencia_id: string
@@ -159,10 +159,10 @@ export default function RealTechnicalActions({ token, ticketId, onActualizada }:
       {contexto?.puede_intervenir && (
         <form onSubmit={registrarIntervencion} style={{ display: "grid", gap: 12 }}>
           <h4 style={{ margin: 0 }}>Registrar intervención</h4>
-          <label style={campo}>Diagnóstico
+          <label style={campo}><span>Diagnóstico<MarcaObligatoria /></span>
             <textarea style={entrada} rows={2} value={diagnostico} onChange={(e) => setDiagnostico(e.target.value)} required disabled={ocupado || !escrituraHabilitada} />
           </label>
-          <label style={campo}>Acciones realizadas
+          <label style={campo}><span>Acciones realizadas<MarcaObligatoria /></span>
             <textarea style={entrada} rows={3} value={acciones} onChange={(e) => setAcciones(e.target.value)} required disabled={ocupado || !escrituraHabilitada} />
           </label>
           <label style={campo}>Duración en minutos (opcional)
@@ -172,7 +172,7 @@ export default function RealTechnicalActions({ token, ticketId, onActualizada }:
             <input type="checkbox" checked={final} onChange={(e) => setFinal(e.target.checked)} disabled={ocupado || !escrituraHabilitada} />
             Es solución final
           </label>
-          <label style={campo}>Solución aplicada {final ? "(obligatoria)" : "(opcional)"}
+          <label style={campo}><span>Solución aplicada{final ? <MarcaObligatoria /> : " (opcional)"}</span>
             <textarea style={entrada} rows={2} value={solucion} onChange={(e) => setSolucion(e.target.value)} required={final} disabled={ocupado || !escrituraHabilitada} />
           </label>
           <button className="primary" type="submit" disabled={ocupado || !escrituraHabilitada}>
@@ -184,7 +184,7 @@ export default function RealTechnicalActions({ token, ticketId, onActualizada }:
         <form onSubmit={cerrarTicket} style={{ display: "grid", gap: 12, borderTop: "1px solid #e0e7ef", paddingTop: 15 }}>
           <h4 style={{ margin: 0 }}>Cerrar incidencia</h4>
           <p style={{ fontSize: 13, color: "#53657a", margin: 0 }}>Se verificó una solución final del ciclo vigente.</p>
-          <label style={campo}>Resumen técnico de cierre (mínimo 20 caracteres)
+          <label style={campo}><span>Resumen técnico de cierre (mínimo 20 caracteres)<MarcaObligatoria /></span>
             <textarea style={entrada} rows={3} maxLength={2000} minLength={20} value={resumenCierre} onChange={(e) => setResumenCierre(e.target.value)} required disabled={ocupado || !escrituraHabilitada} />
           </label>
           <button className="primary" type="submit" disabled={ocupado || !escrituraHabilitada}>

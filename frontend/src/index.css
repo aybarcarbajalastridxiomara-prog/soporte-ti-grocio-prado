@@ -65,6 +65,8 @@
 .real-app .real-operation{min-width:0;overflow-wrap:anywhere}
 .real-app .real-operation fieldset{border:0;padding:0;margin:0;display:grid;gap:16px;min-width:0}
 .real-app .real-operation .notice{margin:12px 0}
+.campo-obligatorio { color: #b91c1c; font-weight: 700; }
+.priority-summary p { margin: 0; }
 .real-app .real-detail .notice{overflow-wrap:anywhere}
 .real-app textarea:focus-visible{outline:3px solid #5b9dd2;outline-offset:3px}
 .real-app .real-reports{min-width:0}

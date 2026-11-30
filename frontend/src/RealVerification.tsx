@@ -3,6 +3,7 @@
  */
 import { useEffect, useState, type CSSProperties, type FormEvent } from "react"
 import { solicitarAPI } from "./api"
+import { MarcaObligatoria } from "./RealUI"
 
 type Evaluacion = {
   id: string
@@ -180,7 +181,7 @@ export default function RealVerification({ token, ticketId, onActualizada }: Pro
       {contexto && disponible && (
         <form onSubmit={registrar} style={{ display: "grid", gap: 13 }}>
           <label style={campo}>
-            Resultado de la revisión
+            <span>Resultado de la revisión<MarcaObligatoria /></span>
             <select
               style={entrada}
               value={resultado}
@@ -197,7 +198,7 @@ export default function RealVerification({ token, ticketId, onActualizada }: Pro
             </select>
           </label>
           <label style={campo}>
-            {resultado === "Observación" ? "Detalle de la observación *" : "Comentarios (opcional)"}
+            <span>{resultado === "Observación" ? <>Detalle de la observación<MarcaObligatoria /></> : "Comentarios (opcional)"}</span>
             <textarea
               style={{ ...entrada, minHeight: 96, resize: "vertical" }}
               value={observaciones}
@@ -220,11 +221,12 @@ export default function RealVerification({ token, ticketId, onActualizada }: Pro
           <label style={{ display: "flex", alignItems: "start", gap: 9, fontSize: 13, color: "#344860" }}>
             <input
               type="checkbox"
+              aria-required="true"
               checked={confirmado}
               onChange={(e) => setConfirmado(e.target.checked)}
               disabled={guardando || !escrituraHabilitada}
             />
-            Confirmo que revisé la atención y deseo registrar esta evaluación.
+            <span>Confirmo que revisé la atención y deseo registrar esta evaluación.<MarcaObligatoria /></span>
           </label>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <button type="submit" className="primary" disabled={!puedeEnviar}>

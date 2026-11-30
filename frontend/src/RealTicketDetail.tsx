@@ -171,7 +171,8 @@ export default function RealTicketDetail({ token, ticket, rol, onVolver }: Props
         </p>
       )}
 
-      {rol && puedeEditar && detalle?.prioridad == null && <RealPriority token={token} ticketId={ticket.id} rol={rol} onActualizada={() => setRecarga(n => n + 1)} />}
+      {rol && !cargando && detalle && <RealPriority token={token} ticketId={ticket.id} rol={rol}
+        oficial={detalle.prioridad} soloLectura={cerrada} onActualizada={() => setRecarga(n => n + 1)} />}
       {rol && ["JEFE", "ASISTENTE", "PRACTICANTE"].includes(rol) && puedeEditar &&
         <RealTake token={token} ticketId={ticket.id} onActualizada={() => setRecarga(n => n + 1)} />}
       {rol === "JEFE" && puedeEditar && (

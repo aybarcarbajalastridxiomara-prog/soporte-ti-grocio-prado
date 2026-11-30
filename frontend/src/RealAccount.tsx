@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { cambiarClaveReal, consultarUsuarioAuth, sesionReal, type PerfilReal } from "./api"
-import { Icon } from "./RealUI"
+import { Icon, MarcaObligatoria } from "./RealUI"
 
 function CampoCuenta({ nombre, valor, icono }: { nombre: string; valor: string; icono: string }) {
   return <label>{nombre}<span className="account-input"><Icon name={icono} /><input readOnly value={valor} /></span></label>
@@ -79,7 +79,7 @@ export default function RealAccount({ token, perfil, alCambiarClave }: {
           <div className="account-pane-title"><Icon name="login-lock" /><div><h3>Seguridad de la cuenta</h3><p>Actualiza tu contraseña de acceso.</p></div></div>
           <form className="account-pane-content" onSubmit={cambiar}>
             {claves.map(({ id, titulo, valor, cambiar }) => <div key={id} className="account-password">
-              <label htmlFor={`clave-${id}`}>{titulo}</label>
+              <label htmlFor={`clave-${id}`}>{titulo}<MarcaObligatoria /></label>
               <div className="account-input"><Icon name="tool" /><input id={`clave-${id}`} type={mostrar.includes(id) ? "text" : "password"} autoComplete={id === "actual" ? "current-password" : "new-password"} required minLength={id === "actual" ? undefined : 12} value={valor} onChange={e => cambiar(e.target.value)} disabled={ocupado} />
                 <button type="button" aria-label={`${mostrar.includes(id) ? "Ocultar" : "Mostrar"} ${titulo.toLowerCase()}`} disabled={ocupado} onClick={() => setMostrar(mostrar.includes(id) ? mostrar.filter(campo => campo !== id) : [...mostrar, id])}><Icon name={mostrar.includes(id) ? "login-eye-off" : "login-eye"} /></button>
               </div>

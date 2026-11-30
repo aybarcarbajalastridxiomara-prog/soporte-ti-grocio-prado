@@ -14,7 +14,7 @@ import RealAccount from "./RealAccount"
 import RealAssignmentsPage from "./RealAssignmentsPage"
 import RealWork from "./RealWork"
 import RealReports from "./RealReports"
-import { Icon } from "./RealUI"
+import { Icon, MarcaObligatoria } from "./RealUI"
 import { useActualizacionAutomatica } from "./useActualizacionAutomatica"
 import escudoGrocioPrado from "./assets/escudo-grocio-prado.png"
 import "./RealLogin.css"
@@ -86,7 +86,7 @@ function CampoClaveNueva({ id, etiqueta, valor, guardar, ocupado, ayuda }: {
 }) {
   const [visible, setVisible] = useState(false)
   return <>
-    <label htmlFor={id}><Icon name="login-lock" /> {etiqueta}<span className="real-access-required" aria-hidden="true">*</span></label>
+    <label htmlFor={id}><Icon name="login-lock" /> <span>{etiqueta}<MarcaObligatoria /></span></label>
     <div className="password-field real-access-field">
       <span aria-hidden="true"><Icon name="login-lock" /></span>
       <input id={id} type={visible ? "text" : "password"} value={valor} onChange={e => guardar(e.target.value)}
@@ -438,7 +438,7 @@ export default function RealApp() {
   if (solicitandoEnlace && !sesion) return <PantallaAcceso titulo="Recuperar acceso" icono="login-mail"
     descripcion="Ingresa el correo asociado a tu cuenta institucional. Te enviaremos un enlace para restablecer tu contraseña.">
     <form onSubmit={solicitarEnlace}>
-      <label htmlFor="access-recovery-email"><Icon name="login-mail" /> Correo electrónico institucional<span className="real-access-required" aria-hidden="true">*</span></label>
+      <label htmlFor="access-recovery-email"><Icon name="login-mail" /> <span>Correo electrónico institucional<MarcaObligatoria /></span></label>
       <div className="real-access-field">
         <span aria-hidden="true"><Icon name="login-mail" /></span>
         <input id="access-recovery-email" type="email" autoComplete="username" required disabled={cargando}
@@ -457,12 +457,12 @@ export default function RealApp() {
   if (!sesion || !perfil) return (
     <PantallaAcceso titulo="Bienvenido" descripcion="Ingresa con tu cuenta institucional para acceder al sistema de soporte TI.">
       <form onSubmit={ingresar}>
-        <label htmlFor="real-access-email"><Icon name="login-mail" /> Correo electrónico</label>
+        <label htmlFor="real-access-email"><Icon name="login-mail" /> <span>Correo electrónico<MarcaObligatoria /></span></label>
         <div className="real-access-field">
           <span aria-hidden="true"><Icon name="login-mail" /></span>
           <input id="real-access-email" type="email" value={correo} onChange={(e) => setCorreo(e.target.value)} placeholder="correo@municipalidad.gob.pe" autoComplete="username" required disabled={cargando} />
         </div>
-        <label htmlFor="real-access-password"><Icon name="login-lock" /> Contraseña</label>
+        <label htmlFor="real-access-password"><Icon name="login-lock" /> <span>Contraseña<MarcaObligatoria /></span></label>
         <div className="password-field real-access-field">
           <span aria-hidden="true"><Icon name="login-lock" /></span>
           <input id="real-access-password" type={mostrarClave ? "text" : "password"} value={contrasena} onChange={(e) => setContrasena(e.target.value)} placeholder="Ingresa tu contraseña" autoComplete="current-password" required disabled={cargando} />

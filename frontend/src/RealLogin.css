@@ -417,7 +417,6 @@
 }
 .real-access-request .real-access-illustration-badge { aspect-ratio: 1.25; border-radius: 14%; background: #fff; color: #0871c2; }
 .real-access-illustration-badge .icon { width: 70%; height: 70%; }
-.real-access-required { color: #b91c1c; }
 
 .real-access-requirements {
   display: flex;

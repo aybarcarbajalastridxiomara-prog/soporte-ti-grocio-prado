@@ -1,3 +1,7 @@
+export function MarcaObligatoria() {
+  return <span className="campo-obligatorio" aria-hidden="true"> *</span>
+}
+
 export function Icon({ name }: { name: string }) {
   const paths: Record<string, string> = {
     dashboard: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
