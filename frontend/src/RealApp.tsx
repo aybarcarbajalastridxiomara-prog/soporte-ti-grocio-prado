@@ -15,6 +15,7 @@ import RealAssignmentsPage from "./RealAssignmentsPage"
 import RealWork from "./RealWork"
 import RealReports from "./RealReports"
 import { Icon } from "./RealUI"
+import { useActualizacionAutomatica } from "./useActualizacionAutomatica"
 import escudoGrocioPrado from "./assets/escudo-grocio-prado.png"
 import "./RealLogin.css"
 
@@ -114,7 +115,6 @@ function CampanaNotificaciones({ token, usuarioId, rol, abrir }: {
   })
   const [avisos, setAvisos] = useState<(AvisoAsignacion | AvisoJefatura)[]>([])
   const [estado, setEstado] = useState("Consultando notificaciones…")
-  const menu = useRef<HTMLDetailsElement>(null)
   useEffect(() => {
     const consultar = consultarAvisos
     if (!consultar) return
@@ -149,10 +149,9 @@ function CampanaNotificaciones({ token, usuarioId, rol, abrir }: {
     const nuevos = [aviso.id, ...leidos.filter(id => id !== aviso.id)].slice(0, 100)
     setLeidos(nuevos)
     try { localStorage.setItem(clave, JSON.stringify(nuevos)) } catch { /* Conserva la lectura durante esta sesión. */ }
-    if (menu.current) menu.current.open = false
     abrir(aviso.incidencia)
   }
-  return <details className="assignment-notifications" ref={menu}>
+  return <details className="assignment-notifications">
     <summary aria-label={"Notificaciones, " + pendientes + " sin leer"}><Icon name="bell" />{pendientes > 0 && <span aria-hidden="true">{pendientes}</span>}</summary>
     <div className="card assignment-notification-panel">
       <h2>Notificaciones</h2>
@@ -167,7 +166,7 @@ function CampanaNotificaciones({ token, usuarioId, rol, abrir }: {
           <button type="button" data-sin-leer={!leidos.includes(aviso.id)} onClick={() => ver(aviso)}>
             <Icon name="login-ticket" />
             <span><strong>{aviso.incidencia.codigo} · {aviso.incidencia.asunto}</strong>
-              <small>{evento && evento + " · "}{new Date(fecha).toLocaleString("es-PE", { timeZone: "America/Lima" })}{!leidos.includes(aviso.id) && " · Sin leer"}</small></span>
+              <small>{evento && evento + " · "}{new Date(fecha).toLocaleString("es-PE", { timeZone: "America/Lima" })}{leidos.includes(aviso.id) ? " · Leída" : " · Sin leer"}</small></span>
           </button>
         </li>
       })}</ul>}
@@ -203,6 +202,8 @@ export default function RealApp() {
   const [recuperando, setRecuperando] = useState(false)
   const [solicitandoEnlace, setSolicitandoEnlace] = useState(false)
   const [identidadRecuperacion, setIdentidadRecuperacion] = useState("")
+  const [restaurando, setRestaurando] = useState(true)
+  const inicioProcesado = useRef(false)
   const generacion = useRef(0)
   const botonMenu = useRef<HTMLButtonElement>(null)
 
@@ -241,9 +242,26 @@ export default function RealApp() {
   }, [])
 
   useEffect(() => {
+    if (inicioProcesado.current) return
+    inicioProcesado.current = true
     try {
       const enlace = recibirEnlaceAuthReal()
-      if (!enlace) return
+      if (!enlace) {
+        const vigente = generacion.current
+        void sesionReal.restaurar().then(async guardada => {
+          if (!guardada || vigente !== generacion.current) return
+          const autorizado = await consultarPerfilReal(guardada.access_token)
+          if (vigente !== generacion.current) return
+          if (!autorizado.habilitado) throw new Error("Tu usuario no está habilitado.")
+          setSesion(guardada); setPerfil(autorizado)
+          await cargarDatos(guardada.access_token)
+        }).catch(error => {
+          if (vigente !== generacion.current) return
+          limpiarSesion(); setMensaje(errorTexto(error))
+        }).finally(() => setRestaurando(false))
+        return
+      }
+      setRestaurando(false)
       const invitacion = enlace.sesion
       if (enlace.tipo === "recovery") {
         setRecuperando(true); setSesion(invitacion); setCargando(true)
@@ -258,7 +276,7 @@ export default function RealApp() {
         setSesion(invitacion); setPerfil(autorizado)
       }).catch((error: unknown) => { limpiarSesion(); setMensaje(errorTexto(error)) })
         .finally(() => setCargando(false))
-    } catch (error) { limpiarSesion(); setMensaje(errorTexto(error)) }
+    } catch (error) { limpiarSesion(); setMensaje(errorTexto(error)); setRestaurando(false) }
   }, [])
 
   useEffect(() => {
@@ -271,21 +289,30 @@ export default function RealApp() {
     return () => { window.clearInterval(intervalo); window.removeEventListener("focus", comprobar) }
   }, [sesion])
 
-  async function cargarDatos(token: string) {
+  async function cargarDatos(token: string, signal?: AbortSignal) {
     const vigente = generacion.current
     const [lista, conteos] = await Promise.allSettled([
-      listarIncidenciasReales(token), consultarResumenReal(token),
+      listarIncidenciasReales(token, {}, signal), consultarResumenReal(token, signal),
     ])
-    if (vigente !== generacion.current) return
+    if (signal?.aborted || vigente !== generacion.current) return
     const errores: string[] = []
     if (lista.status === "fulfilled") {
       setIncidencias(lista.value)
       setActualizado(new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit", timeZone: "America/Lima" }))
     } else errores.push(errorTexto(lista.reason))
     if (conteos.status === "fulfilled") setResumen(conteos.value)
-    else { setResumen(null); errores.push(`Indicadores no disponibles: ${errorTexto(conteos.reason)}`) }
-    if (errores.length) setMensaje([...new Set(errores)].join(" "))
+    else if (!signal) { setResumen(null); errores.push(`Indicadores no disponibles: ${errorTexto(conteos.reason)}`) }
+    if (!signal && errores.length) setMensaje([...new Set(errores)].join(" "))
   }
+
+  useActualizacionAutomatica(Boolean(sesion && perfil && !cargando && !restaurando && !ticketSeleccionado &&
+    ["dashboard", "incidencias", "asignaciones", "cuenta"].includes(vista)), async signal => {
+    if (!sesion) return
+    if (vista === "cuenta") {
+      const autorizado = await consultarPerfilReal(sesion.access_token, signal)
+      if (!signal.aborted && autorizado.id === perfil?.id && autorizado.habilitado) setPerfil(autorizado)
+    } else await cargarDatos(sesion.access_token, signal)
+  }, vista)
 
   async function ingresar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
@@ -298,6 +325,7 @@ export default function RealApp() {
       const autorizado = await consultarPerfilReal(nueva.access_token)
       if (!autorizado.habilitado) throw new Error("Tu usuario no está habilitado.")
       if (vigente !== generacion.current) return
+      sesionReal.recordarEnPestana(nueva.access_token)
       setSesion(nueva); setPerfil(autorizado)
       await cargarDatos(nueva.access_token)
     } catch (error) {
@@ -375,6 +403,10 @@ export default function RealApp() {
   const volver = <button type="button" className="text-button real-access-back" disabled={cargando} onClick={volverALogin}>
     <Icon name="arrow-left" /> Volver al inicio de sesión
   </button>
+
+  if (restaurando) return <PantallaAcceso titulo="Verificando acceso" descripcion="Comprobando la sesión de esta pestaña.">
+    <p role="status">Un momento…</p>
+  </PantallaAcceso>
 
   if (recuperando || activando) {
     const titulo = activando ? "Activa tu cuenta institucional" : "Restablecer contraseña"
@@ -513,7 +545,7 @@ export default function RealApp() {
               await cargarDatos(sesion.access_token)
             }} />
           ) : ticketSeleccionado ? (
-            <RealTicketDetail token={sesion.access_token} ticket={ticketSeleccionado} rol={perfil.rol} onVolver={() => { setTicketSeleccionado(null); void actualizar() }} />
+            <RealTicketDetail key={ticketSeleccionado.id} token={sesion.access_token} ticket={ticketSeleccionado} rol={perfil.rol} onVolver={() => { setTicketSeleccionado(null); void actualizar() }} />
           ) : vista === "reportes" && jefe ? (
             <RealReports token={sesion.access_token} abrirDetalle={abrirTicket} />
           ) : vista === "asignaciones" ? (

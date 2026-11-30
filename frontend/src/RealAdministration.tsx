@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
+import { useActualizacionAutomatica } from "./useActualizacionAutomatica"
 import { solicitarAPI, type PerfilReal, type Rol } from "./api"
 import { Badge, Icon } from "./RealUI"
 
@@ -161,6 +162,19 @@ export default function RealAdministration({ token, perfil }: { token: string; p
       .finally(() => { if (vigente) setCargando(false) })
     return () => { vigente = false }
   }, [token, recarga])
+
+  useActualizacionAutomatica(!cargando && !guardando && !edicion && !confirmacion && !cargandoAuditoria, async signal => {
+    if (vista === "historial") {
+      const datos = await solicitarAPI<typeof auditoria>("/api/administracion/historial", token, { signal })
+      if (!signal.aborted) { setAuditoria(datos); setErrorAuditoria("") }
+      return
+    }
+    const [personas, dependencias] = await Promise.all([
+      solicitarAPI<Persona[]>("/api/usuarios", token, { signal }),
+      solicitarAPI<Area[]>("/api/areas", token, { signal }),
+    ])
+    if (!signal.aborted) { setUsuarios(personas); setAreas(dependencias) }
+  }, vista)
 
   const perfilAbierto = edicion && edicion !== "invitar" ? edicion.id : null
   useEffect(() => {

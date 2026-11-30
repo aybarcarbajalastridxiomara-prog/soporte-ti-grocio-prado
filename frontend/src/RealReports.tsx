@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import type { IncidenciaReal } from "./api"
 import { Badge, BannerInstitucional, Icon, VerIncidencia } from "./RealUI"
+import { useActualizacionAutomatica } from "./useActualizacionAutomatica"
 import { consultarCatalogosReporte, consultarReporte, descargarReporte, filtrosVacios,
   type CatalogosReporte, type FiltrosReporte, type GrupoReporte, type ReporteReal } from "./reportes"
 
@@ -35,6 +36,15 @@ export default function RealReports({ token, abrirDetalle }: { token: string; ab
   const generacion = useRef(0)
   const pendiente = JSON.stringify(borrador) !== JSON.stringify(aplicados)
 
+  async function cargarReporte(signal: AbortSignal) {
+    const datos = await consultarReporte(token, aplicados, pagina, tamano, signal)
+    if (signal.aborted) return
+    const ultima = Math.max(1, datos.total_paginas)
+    if (pagina > ultima) { setPagina(ultima); return }
+    setReporte(datos)
+    setError("")
+  }
+
   useEffect(() => {
     const controller = new AbortController()
     setCatalogos(null); setErrorCatalogos("")
@@ -47,17 +57,13 @@ export default function RealReports({ token, abrirDetalle }: { token: string; ab
   useEffect(() => {
     const controller = new AbortController()
     setCargando(true); setError(""); setReporte(null); setErrorExportacion(""); setEstadoDescarga("")
-    consultarReporte(token, aplicados, pagina, tamano, controller.signal)
-      .then(datos => {
-        if (controller.signal.aborted) return
-        const ultima = Math.max(1, datos.total_paginas)
-        if (pagina > ultima) { controller.abort(); setPagina(ultima); return }
-        setReporte(datos)
-      })
+    void cargarReporte(controller.signal)
       .catch(e => { if (!controller.signal.aborted) setError(mensaje(e)) })
       .finally(() => { if (!controller.signal.aborted) setCargando(false) })
     return () => controller.abort()
   }, [token, aplicados, pagina, tamano, recarga])
+
+  useActualizacionAutomatica(!cargando && !exportando, cargarReporte, aplicados)
 
   useEffect(() => () => { generacion.current++; descarga.current?.abort() }, [token])
 

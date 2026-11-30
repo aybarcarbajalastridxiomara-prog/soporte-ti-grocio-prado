@@ -8,6 +8,39 @@ const sessionURL = compile(await fs.readFile(new URL("../src/session.ts", import
 const { GestorSesion, SesionExpirada } = await import(sessionURL)
 const fixture = (access = "prueba-inicial", refresh = "prueba-refresh", seconds = 3600) => ({ access_token: access, refresh_token: refresh, expires_in: seconds })
 
+test("solo una sesión habilitada para la pestaña se restaura y su renovación rota", async () => {
+  let guardado = null
+  const almacenamiento = { leer: () => guardado, escribir: valor => { guardado = valor } }
+  const anterior = new GestorSesion(async () => fixture(), almacenamiento)
+  anterior.establecer(fixture())
+  assert.equal(guardado, null)
+  anterior.recordarEnPestana("prueba-inicial")
+  assert.equal(guardado, "prueba-refresh")
+
+  const recargada = new GestorSesion(async refresh => {
+    assert.equal(refresh, "prueba-refresh")
+    return fixture("acceso-nuevo", "refresh-rotado")
+  }, almacenamiento)
+  assert.equal((await recargada.restaurar()).access_token, "acceso-nuevo")
+  assert.equal(guardado, "refresh-rotado")
+  recargada.limpiar()
+  assert.equal(guardado, null)
+  assert.equal(await recargada.restaurar(), null)
+})
+
+test("una restauración tardía no revive una sesión descartada", async () => {
+  let guardado = "refresh-anterior"
+  let completar
+  const manager = new GestorSesion(() => new Promise(resolve => { completar = resolve }), {
+    leer: () => guardado, escribir: valor => { guardado = valor },
+  })
+  const pendiente = manager.restaurar()
+  manager.limpiar()
+  completar(fixture("acceso-tardio", "refresh-tardio"))
+  await assert.rejects(pendiente, SesionExpirada)
+  assert.equal(guardado, null)
+})
+
 test("las peticiones concurrentes comparten renovación y rotan el refresh_token", async () => {
   let requests = 0
   let received = ""

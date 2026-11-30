@@ -5,6 +5,7 @@
  * VITE_CONSULTA_CICLOS_V4=true y la migracion V4 fue validada previamente.
  */
 import { useEffect, useState, type CSSProperties } from "react"
+import { useActualizacionAutomatica } from "./useActualizacionAutomatica"
 import { solicitarAPI, type IncidenciaReal, type Rol } from "./api"
 import RealAssignment from "./RealAssignment"
 import RealTechnicalActions from "./RealTechnicalActions"
@@ -98,40 +99,44 @@ export default function RealTicketDetail({ token, ticket, rol, onVolver }: Props
 
   useEffect(() => { setMensajeAsignacion("") }, [ticket.id])
 
-  useEffect(() => {
-    let vigente = true
-    setCargando(true)
-    setError("")
-    setDetalle(null)
-    setEventos([])
-    setIntervenciones([])
-
+  async function cargar(signal: AbortSignal) {
     const id = encodeURIComponent(ticket.id)
     const rutaIntervenciones = usarCiclosV4
       ? `/api/v4/incidencias/${id}/intervenciones`
       : `/api/incidencias/${id}/intervenciones`
 
-    Promise.all([
-      solicitarAPI<DetalleIncidencia>(`/api/incidencias/${id}`, token),
-      solicitarAPI<Evento[]>(`/api/incidencias/${id}/historial`, token),
-      solicitarAPI<Intervencion[]>(rutaIntervenciones, token),
+    const [info, actividad, atenciones] = await Promise.all([
+      solicitarAPI<DetalleIncidencia>(`/api/incidencias/${id}`, token, { signal }),
+      solicitarAPI<Evento[]>(`/api/incidencias/${id}/historial`, token, { signal }),
+      solicitarAPI<Intervencion[]>(rutaIntervenciones, token, { signal }),
     ])
-      .then(([info, actividad, atenciones]) => {
-        if (!vigente) return
-        setDetalle(info)
-        setEventos(actividad)
-        setIntervenciones(atenciones)
-      })
+    if (signal.aborted) return
+    setDetalle(info)
+    setEventos(actividad)
+    setIntervenciones(atenciones)
+    setError("")
+  }
+
+  useEffect(() => {
+    const control = new AbortController()
+    setCargando(true)
+    setError("")
+    setDetalle(null)
+    setEventos([])
+    setIntervenciones([])
+    void cargar(AbortSignal.any([control.signal, AbortSignal.timeout(30_000)]))
       .catch((fallo: unknown) => {
-        if (!vigente) return
+        if (control.signal.aborted) return
         setError(fallo instanceof Error ? fallo.message : "No se pudo consultar la incidencia.")
       })
       .finally(() => {
-        if (vigente) setCargando(false)
+        if (!control.signal.aborted) setCargando(false)
       })
 
-    return () => { vigente = false }
+    return () => control.abort()
   }, [token, ticket.id, recarga])
+
+  useActualizacionAutomatica(!cargando, cargar, token)
 
   const tabs: { id: Seccion; nombre: string; icono: string; cantidad?: number }[] = [
     { id: "resumen", nombre: "Resumen", icono: "clipboard" },

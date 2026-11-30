@@ -20,8 +20,10 @@ const reportesURL = compile((await fs.readFile(new URL("../src/reportes.ts", imp
   .replace('"./api"', JSON.stringify(apiURL)))
 const reportes = await import(reportesURL)
 const uiURL = compile(await fs.readFile(new URL("../src/RealUI.tsx", import.meta.url), "utf8"))
+const actualizacionURL = compile(await fs.readFile(new URL("../src/useActualizacionAutomatica.ts", import.meta.url), "utf8"))
 const { default: RealReports } = await import(compile((await fs.readFile(new URL("../src/RealReports.tsx", import.meta.url), "utf8"))
-  .replace('"./reportes"', JSON.stringify(reportesURL)).replace('"./RealUI"', JSON.stringify(uiURL))))
+  .replace('"./reportes"', JSON.stringify(reportesURL)).replace('"./RealUI"', JSON.stringify(uiURL))
+  .replace('"./useActualizacionAutomatica"', JSON.stringify(actualizacionURL))))
 const token = "ficticio-reportes"
 const xlsxMime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 const fijarSesion = () => api.sesionReal.establecer({ access_token: token, refresh_token: "refresh-ficticio", expires_in: 3600 })

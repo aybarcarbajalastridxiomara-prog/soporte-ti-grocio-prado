@@ -3,6 +3,7 @@ import { solicitarAPI, type IncidenciaReal } from "./api"
 import RealAssignment from "./RealAssignment"
 import RealTicketList, { fechaRegistro } from "./RealTicketList"
 import { BannerInstitucional, Icon } from "./RealUI"
+import { useActualizacionAutomatica } from "./useActualizacionAutomatica"
 
 type Evento = { id: string; accion: string; descripcion: string; fecha_registro: string }
 type Props = { token: string; incidencias: IncidenciaReal[]; cargando: boolean; actualizado: string; actualizar: () => void; abrirDetalle: (t: IncidenciaReal) => void }
@@ -12,16 +13,20 @@ export default function RealAssignmentsPage({ token, incidencias, cargando, actu
   const [error, setError] = useState("")
   const [recarga, setRecarga] = useState(0)
   const [consultando, setConsultando] = useState(false)
+  async function cargarHistorial(signal: AbortSignal) {
+    const lista = await solicitarAPI<Evento[]>(`/api/incidencias/${encodeURIComponent(seleccion)}/historial`, token, { signal })
+    if (!signal.aborted) { setEventos(lista.filter(e => /ASIGNACION|TOMA/.test(e.accion))); setError("") }
+  }
   useEffect(() => {
-    let vigente = true
     setEventos([]); setError(""); setConsultando(Boolean(seleccion))
     if (!seleccion) return
-    solicitarAPI<Evento[]>(`/api/incidencias/${encodeURIComponent(seleccion)}/historial`, token)
-      .then(lista => { if (vigente) setEventos(lista.filter(e => /ASIGNACION|TOMA/.test(e.accion))) })
-      .catch(e => { if (vigente) setError(e instanceof Error ? e.message : "No se pudo consultar el historial.") })
-      .finally(() => { if (vigente) setConsultando(false) })
-    return () => { vigente = false }
+    const control = new AbortController()
+    void cargarHistorial(AbortSignal.any([control.signal, AbortSignal.timeout(30_000)]))
+      .catch(e => { if (!control.signal.aborted) setError(e instanceof Error ? e.message : "No se pudo consultar el historial.") })
+      .finally(() => { if (!control.signal.aborted) setConsultando(false) })
+    return () => control.abort()
   }, [seleccion, token, recarga])
+  useActualizacionAutomatica(Boolean(seleccion) && !consultando, cargarHistorial, seleccion)
   return <div className="incident-directory">
     <BannerInstitucional icono="user-add" titulo="Asignación de incidencias" descripcion="Distribuye las incidencias al equipo técnico y da seguimiento a su atención." />
     <RealAssignment token={token} ticketId={seleccion} onAsignada={() => { actualizar(); setRecarga(n => n + 1) }} selectorIncidencia={<label>Incidencia<select aria-label="Seleccionar incidencia para asignación" value={seleccion} onChange={e => setSeleccion(e.target.value)}><option value="">Seleccione una incidencia</option>{incidencias.filter(t => t.estado !== "Cerrado").map(t => <option key={t.id} value={t.id}>{t.codigo} · {t.asunto}</option>)}</select></label>} />

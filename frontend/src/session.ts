@@ -1,4 +1,4 @@
-/** Sesión exclusivamente en memoria. Nunca se persisten ni se registran tokens. */
+/** El acceso vive en memoria. La sesión autorizada puede guardar su renovación en la pestaña. */
 export type SesionReal = {
   access_token: string
   refresh_token: string
@@ -15,9 +15,13 @@ export class GestorSesion {
   private generacion = 0
   private tokens = new Set<string>()
   private renovacion: Promise<string> | null = null
+  private recordada = false
   alExpirar: (() => void) | null = null
 
-  constructor(private renovarToken: (refresh: string) => Promise<SesionReal>) {}
+  constructor(
+    private renovarToken: (refresh: string) => Promise<SesionReal>,
+    private almacenamiento?: { leer: () => string | null; escribir: (refresh: string | null) => void },
+  ) {}
 
   establecer(sesion: SesionReal) {
     this.limpiar()
@@ -28,10 +32,34 @@ export class GestorSesion {
     this.sesion = sesion
     this.tokens.add(sesion.access_token)
     this.vence = Date.now() + sesion.expires_in * 1000
+    if (this.recordada) this.almacenamiento?.escribir(sesion.refresh_token)
+  }
+
+  recordarEnPestana(token: string) {
+    const sesion = this.validar(token)
+    this.recordada = true
+    this.almacenamiento?.escribir(sesion.refresh_token)
+  }
+
+  olvidarPestana() {
+    this.recordada = false
+    this.almacenamiento?.escribir(null)
+  }
+
+  async restaurar(): Promise<SesionReal | null> {
+    const refresh = this.almacenamiento?.leer()
+    if (!refresh) return null
+    const generacion = this.generacion
+    const sesion = await this.renovarToken(refresh)
+    if (generacion !== this.generacion) throw new SesionExpirada()
+    this.recordada = true
+    this.guardar(sesion)
+    return sesion
   }
 
   limpiar() {
     this.generacion++
+    this.olvidarPestana()
     this.sesion = null
     this.tokens.clear()
     this.renovacion = null

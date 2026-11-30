@@ -75,6 +75,8 @@ function validarSesion(valor: unknown): SesionReal {
   return sesion
 }
 
+const claveRenovacion = "grocio-prado.renovacion." + SUPABASE_URL
+
 export const sesionReal = new GestorSesion(async (refresh_token) => {
   const respuesta = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
     method: "POST",
@@ -86,6 +88,16 @@ export const sesionReal = new GestorSesion(async (refresh_token) => {
   if ([400, 401, 403].includes(respuesta.status)) throw new SesionExpirada()
   if (!respuesta.ok) throw new Error("No se pudo renovar la sesión. Comprueba la conexión e intenta nuevamente.")
   return validarSesion(await respuesta.json())
+}, {
+  leer: () => {
+    try { return sessionStorage.getItem(claveRenovacion) } catch { return null }
+  },
+  escribir: refresh => {
+    try {
+      if (refresh) sessionStorage.setItem(claveRenovacion, refresh)
+      else sessionStorage.removeItem(claveRenovacion)
+    } catch { /* El navegador puede restringir el almacenamiento de la pestaña. */ }
+  },
 })
 
 /** Consume únicamente enlaces Auth admitidos y retira tokens antes de consultar. */
@@ -157,6 +169,7 @@ export async function completarRecuperacionReal(token: string, identidad: string
 }
 
 export async function cerrarSesionReal(token: string) {
+  sesionReal.olvidarPestana()
   try {
     const access = await sesionReal.obtenerToken(token)
     const respuesta = await fetch(`${SUPABASE_URL}/auth/v1/logout?scope=local`, {method:"POST",headers:{apikey:PUBLIC_KEY,Authorization:`Bearer ${access}`},cache:"no-store",signal:AbortSignal.timeout(10000),redirect:"error"})
@@ -317,11 +330,11 @@ export async function solicitarArchivoReporte(ruta: string, token: string, forma
   return archivo
 }
 
-export function consultarPerfilReal(token: string) {
-  return solicitarAPI<PerfilReal>("/api/me", token)
+export function consultarPerfilReal(token: string, signal?: AbortSignal) {
+  return solicitarAPI<PerfilReal>("/api/me", token, { signal })
 }
 
-export function listarIncidenciasReales(token: string, opciones: { misAtenciones?: boolean; estado?: string; limite?: number } = {}) {
+export function listarIncidenciasReales(token: string, opciones: { misAtenciones?: boolean; estado?: string; limite?: number } = {}, signal?: AbortSignal) {
   const parametros = new URLSearchParams()
   if (opciones.misAtenciones) parametros.set("mis_atenciones", "true")
   if (opciones.estado) parametros.set("estado", opciones.estado)
@@ -329,6 +342,7 @@ export function listarIncidenciasReales(token: string, opciones: { misAtenciones
   return solicitarAPI<IncidenciaReal[]>(
     `/api/incidencias${parametros.size ? `?${parametros}` : ""}`,
     token,
+    { signal },
   )
 }
 
@@ -394,8 +408,8 @@ export async function cambiarClaveReal(token: string, identidad: string, actual:
 }
 
 export type ResumenReal = { total: number; pendientes: number; en_revision: number; cerradas: number }
-export function consultarResumenReal(token: string) {
-  return solicitarAPI<ResumenReal>("/api/incidencias/resumen", token)
+export function consultarResumenReal(token: string, signal?: AbortSignal) {
+  return solicitarAPI<ResumenReal>("/api/incidencias/resumen", token, { signal })
 }
 
 export function registrarIncidenciaReal(
