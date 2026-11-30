@@ -115,6 +115,15 @@ function CampanaNotificaciones({ token, usuarioId, rol, abrir }: {
   })
   const [avisos, setAvisos] = useState<(AvisoAsignacion | AvisoJefatura)[]>([])
   const [estado, setEstado] = useState("Consultando notificaciones…")
+  const campana = useRef<HTMLDetailsElement>(null)
+  useEffect(() => {
+    function cerrarFuera(evento: MouseEvent) {
+      const panel = campana.current
+      if (panel?.open && !evento.composedPath().includes(panel)) panel.open = false
+    }
+    document.addEventListener("click", cerrarFuera, true)
+    return () => document.removeEventListener("click", cerrarFuera, true)
+  }, [])
   useEffect(() => {
     const consultar = consultarAvisos
     if (!consultar) return
@@ -144,29 +153,29 @@ function CampanaNotificaciones({ token, usuarioId, rol, abrir }: {
     }
   }, [token, consultarAvisos])
 
-  const pendientes = avisos.filter(aviso => !leidos.includes(aviso.id)).length
+  const pendientes = avisos.filter(aviso => !leidos.includes(aviso.id))
   function ver(aviso: AvisoAsignacion | AvisoJefatura) {
     const nuevos = [aviso.id, ...leidos.filter(id => id !== aviso.id)].slice(0, 100)
     setLeidos(nuevos)
     try { localStorage.setItem(clave, JSON.stringify(nuevos)) } catch { /* Conserva la lectura durante esta sesión. */ }
+    if (campana.current) campana.current.open = false
     abrir(aviso.incidencia)
   }
-  return <details className="assignment-notifications">
-    <summary aria-label={"Notificaciones, " + pendientes + " sin leer"}><Icon name="bell" />{pendientes > 0 && <span aria-hidden="true">{pendientes}</span>}</summary>
+  return <details className="assignment-notifications" ref={campana}>
+    <summary aria-label={"Notificaciones, " + pendientes.length + " sin leer"}><Icon name="bell" />{pendientes.length > 0 && <span aria-hidden="true">{pendientes.length}</span>}</summary>
     <div className="card assignment-notification-panel">
       <h2>Notificaciones</h2>
       {!consultarAvisos && <p>No tienes notificaciones.</p>}
       {consultarAvisos && estado && <p role="status">{estado}</p>}
-      {consultarAvisos && !estado && !avisos.length && <p>{rol === "JEFE"
-        ? "No hay registros ni cierres recientes." : "No tienes asignaciones activas de Jefatura."}</p>}
-      {avisos.length > 0 && <ul>{avisos.map(aviso => {
+      {consultarAvisos && !estado && !pendientes.length && <p>No tienes notificaciones pendientes.</p>}
+      {pendientes.length > 0 && <ul>{pendientes.map(aviso => {
         const fecha = "tipo" in aviso ? aviso.fecha : aviso.fecha_asignacion
         const evento = "tipo" in aviso && (aviso.tipo === "CREACION" ? "Nueva incidencia" : "Cierre técnico")
         return <li key={aviso.id}>
-          <button type="button" data-sin-leer={!leidos.includes(aviso.id)} onClick={() => ver(aviso)}>
+          <button type="button" data-sin-leer="true" onClick={() => ver(aviso)}>
             <Icon name="login-ticket" />
             <span><strong>{aviso.incidencia.codigo} · {aviso.incidencia.asunto}</strong>
-              <small>{evento && evento + " · "}{new Date(fecha).toLocaleString("es-PE", { timeZone: "America/Lima" })}{leidos.includes(aviso.id) ? " · Leída" : " · Sin leer"}</small></span>
+              <small>{evento && evento + " · "}{new Date(fecha).toLocaleString("es-PE", { timeZone: "America/Lima" })} · Sin leer</small></span>
           </button>
         </li>
       })}</ul>}
