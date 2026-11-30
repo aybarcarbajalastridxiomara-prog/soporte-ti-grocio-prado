@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.auth import get_current_user
+from app.auth import get_current_user, require_roles
 from app.db import get_db
 from app.lecturas_incidencias import (condicion_ciclo, condicion_visibilidad,
     enriquecer_incidencias, exigir_lectura_tecnica)
@@ -83,6 +83,40 @@ def avisos_asignaciones(
     )
     return [AvisoAsignacion(id=id_aviso, fecha_asignacion=fecha, incidencia=IncidenciaResumen.model_validate(incidencia))
             for id_aviso, fecha, incidencia in filas]
+
+class AvisoJefatura(BaseModel):
+    id: UUID
+    tipo: Literal["CREACION", "CIERRE"]
+    fecha: datetime
+    incidencia: IncidenciaResumen
+
+
+@router.get("/avisos/jefatura", response_model=list[AvisoJefatura])
+def avisos_jefatura(
+    _usuario: Usuario = Depends(require_roles("JEFE")),
+    db: Session = Depends(get_db),
+):
+    """Lee altas y cierres técnicos del historial de incidencias."""
+    filas = db.execute(
+        select(
+            HistorialIncidencia.id,
+            HistorialIncidencia.accion,
+            HistorialIncidencia.fecha_registro,
+            Incidencia,
+        )
+        .join(Incidencia, Incidencia.id == HistorialIncidencia.incidencia_id)
+        .where(HistorialIncidencia.accion.in_(("CREACION", "CIERRE")))
+        .order_by(HistorialIncidencia.fecha_registro.desc(), HistorialIncidencia.id.desc())
+        .limit(20)
+    )
+    return [
+        AvisoJefatura(
+            id=id_aviso, tipo=accion, fecha=fecha,
+            incidencia=IncidenciaResumen.model_validate(incidencia),
+        )
+        for id_aviso, accion, fecha, incidencia in filas
+    ]
+
 
 class IncidenciaDetalle(BaseModel):
     """Informacion completa de una incidencia."""

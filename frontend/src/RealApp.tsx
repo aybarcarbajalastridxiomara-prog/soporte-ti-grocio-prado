@@ -3,7 +3,7 @@ import {
   iniciarSesionReal, consultarPerfilReal, listarIncidenciasReales, consultarResumenReal, sesionReal,
   recibirEnlaceAuthReal, establecerClaveInvitada, consultarUsuarioAuth,
   solicitarRecuperacionReal, completarRecuperacionReal, recuperacionHabilitada, cerrarSesionReal,
-  consultarAvisosAsignacion, type AvisoAsignacion,
+  consultarAvisosAsignacion, consultarAvisosJefatura, type AvisoAsignacion, type AvisoJefatura,
   type PerfilReal, type IncidenciaReal, type SesionReal, type ResumenReal,
 } from "./api"
 import RealRegister from "./RealRegister"
@@ -100,9 +100,11 @@ function CampoClaveNueva({ id, etiqueta, valor, guardar, ocupado, ayuda }: {
   </>
 }
 
-function CampanaNotificaciones({ token, usuarioId, recibeAsignaciones, abrir }: {
-  token: string; usuarioId: string; recibeAsignaciones: boolean; abrir: (t: IncidenciaReal) => void
+function CampanaNotificaciones({ token, usuarioId, rol, abrir }: {
+  token: string; usuarioId: string; rol: PerfilReal["rol"]; abrir: (t: IncidenciaReal) => void
 }) {
+  const consultarAvisos = rol === "JEFE" ? consultarAvisosJefatura
+    : rol === "ASISTENTE" || rol === "PRACTICANTE" ? consultarAvisosAsignacion : null
   const clave = "grocio-prado.avisos." + usuarioId
   const [leidos, setLeidos] = useState<string[]>(() => {
     try {
@@ -110,19 +112,20 @@ function CampanaNotificaciones({ token, usuarioId, recibeAsignaciones, abrir }: 
       return Array.isArray(guardados) ? guardados.filter((id): id is string => typeof id === "string").slice(0, 100) : []
     } catch { return [] }
   })
-  const [avisos, setAvisos] = useState<AvisoAsignacion[]>([])
-  const [estado, setEstado] = useState("Consultando asignaciones…")
+  const [avisos, setAvisos] = useState<(AvisoAsignacion | AvisoJefatura)[]>([])
+  const [estado, setEstado] = useState("Consultando notificaciones…")
   const menu = useRef<HTMLDetailsElement>(null)
   useEffect(() => {
-    if (!recibeAsignaciones) return
+    const consultar = consultarAvisos
+    if (!consultar) return
     let vigente = true
     let consulta: AbortController | undefined
-    async function actualizar() {
+    const actualizar = async () => {
       if (document.visibilityState === "hidden" || consulta) return
       const control = new AbortController()
       consulta = control
       try {
-        const datos = await consultarAvisosAsignacion(token, AbortSignal.any([control.signal, AbortSignal.timeout(20_000)]))
+        const datos = await consultar(token, AbortSignal.any([control.signal, AbortSignal.timeout(20_000)]))
         if (vigente) { setAvisos(datos); setEstado("") }
       } catch {
         if (vigente) setEstado("No se pudieron consultar los avisos. Se reintentará automáticamente.")
@@ -139,10 +142,10 @@ function CampanaNotificaciones({ token, usuarioId, recibeAsignaciones, abrir }: 
       window.removeEventListener("focus", actualizar)
       document.removeEventListener("visibilitychange", actualizar)
     }
-  }, [token, recibeAsignaciones])
+  }, [token, consultarAvisos])
 
-  const pendientes = recibeAsignaciones ? avisos.filter(aviso => !leidos.includes(aviso.id)).length : 0
-  function ver(aviso: AvisoAsignacion) {
+  const pendientes = avisos.filter(aviso => !leidos.includes(aviso.id)).length
+  function ver(aviso: AvisoAsignacion | AvisoJefatura) {
     const nuevos = [aviso.id, ...leidos.filter(id => id !== aviso.id)].slice(0, 100)
     setLeidos(nuevos)
     try { localStorage.setItem(clave, JSON.stringify(nuevos)) } catch { /* Conserva la lectura durante esta sesión. */ }
@@ -153,16 +156,21 @@ function CampanaNotificaciones({ token, usuarioId, recibeAsignaciones, abrir }: 
     <summary aria-label={"Notificaciones, " + pendientes + " sin leer"}><Icon name="bell" />{pendientes > 0 && <span aria-hidden="true">{pendientes}</span>}</summary>
     <div className="card assignment-notification-panel">
       <h2>Notificaciones</h2>
-      {!recibeAsignaciones && <p>No tienes notificaciones.</p>}
-      {recibeAsignaciones && estado && <p role="status">{estado}</p>}
-      {recibeAsignaciones && !estado && !avisos.length && <p>No tienes asignaciones activas de Jefatura.</p>}
-      {recibeAsignaciones && avisos.length > 0 && <ul>{avisos.map(aviso => <li key={aviso.id}>
-        <button type="button" data-sin-leer={!leidos.includes(aviso.id)} onClick={() => ver(aviso)}>
-          <Icon name="login-ticket" />
-          <span><strong>{aviso.incidencia.codigo} · {aviso.incidencia.asunto}</strong>
-            <small>{new Date(aviso.fecha_asignacion).toLocaleString("es-PE", { timeZone: "America/Lima" })}{!leidos.includes(aviso.id) && " · Sin leer"}</small></span>
-        </button>
-      </li>)}</ul>}
+      {!consultarAvisos && <p>No tienes notificaciones.</p>}
+      {consultarAvisos && estado && <p role="status">{estado}</p>}
+      {consultarAvisos && !estado && !avisos.length && <p>{rol === "JEFE"
+        ? "No hay registros ni cierres recientes." : "No tienes asignaciones activas de Jefatura."}</p>}
+      {avisos.length > 0 && <ul>{avisos.map(aviso => {
+        const fecha = "tipo" in aviso ? aviso.fecha : aviso.fecha_asignacion
+        const evento = "tipo" in aviso && (aviso.tipo === "CREACION" ? "Nueva incidencia" : "Cierre técnico")
+        return <li key={aviso.id}>
+          <button type="button" data-sin-leer={!leidos.includes(aviso.id)} onClick={() => ver(aviso)}>
+            <Icon name="login-ticket" />
+            <span><strong>{aviso.incidencia.codigo} · {aviso.incidencia.asunto}</strong>
+              <small>{evento && evento + " · "}{new Date(fecha).toLocaleString("es-PE", { timeZone: "America/Lima" })}{!leidos.includes(aviso.id) && " · Sin leer"}</small></span>
+          </button>
+        </li>
+      })}</ul>}
     </div>
   </details>
 }
@@ -489,7 +497,7 @@ export default function RealApp() {
             <div><p className="breadcrumb">Sistema de Gestión de Incidencias</p><h1>{ticketSeleccionado ? "Detalle de incidencia" : titulos[vista]}</h1></div>
           </div>
           <div className="top-actions"><span className="connection-label"><i />Acceso institucional</span>
-            <CampanaNotificaciones key={perfil.id} token={sesion.access_token} usuarioId={perfil.id} recibeAsignaciones={perfil.rol === "ASISTENTE" || perfil.rol === "PRACTICANTE"} abrir={ticket => { navegar("incidencias"); abrirTicket(ticket) }} />
+            <CampanaNotificaciones key={perfil.id + ":" + perfil.rol} token={sesion.access_token} usuarioId={perfil.id} rol={perfil.rol} abrir={ticket => { navegar("incidencias"); abrirTicket(ticket) }} />
             <button className="avatar avatar-button" aria-label="Abrir mi cuenta" onClick={() => navegar("cuenta")}>{iniciales}</button>
           </div>
         </header>

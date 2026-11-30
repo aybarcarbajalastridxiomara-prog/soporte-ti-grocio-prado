@@ -98,6 +98,31 @@ class Diagnostico112C(unittest.TestCase):
                 duracion_minutos=10, es_solucion_final=False))
             db.commit()
 
+    def test_avisos_jefatura_separan_altas_y_cierres_historicos_por_rol(self):
+        id_ = self.ticket("En revisión")
+        eventos = []
+        with Session(self.engine) as db:
+            for dia, accion in enumerate(("CREACION", "CIERRE", "REAPERTURA", "CIERRE"), 1):
+                evento = HistorialIncidencia(
+                    id=uuid4(), incidencia_id=id_, usuario_id=self.ids["ASISTENTE"],
+                    accion=accion, descripcion="Solo prueba",
+                    fecha_registro=datetime(2026, 1, dia, 12, tzinfo=timezone.utc),
+                )
+                db.add(evento)
+                if accion != "REAPERTURA":
+                    eventos.append((str(evento.id), accion))
+            db.commit()
+
+        ruta = "/api/incidencias/avisos/jefatura"
+        respuesta = self.client.get(ruta)
+        self.assertEqual(respuesta.status_code, 200)
+        avisos = respuesta.json()
+        self.assertEqual([(a["id"], a["tipo"]) for a in avisos], eventos[::-1])
+        self.assertTrue(all(a["incidencia"]["id"] == str(id_) for a in avisos))
+        for rol in ("ASISTENTE", "PRACTICANTE", "REPRESENTANTE"):
+            self.actor = rol
+            self.assertEqual(self.client.get(ruta).status_code, 403)
+
     def test_borrador_tecnico_conserva_participacion_historica(self):
         id_ = self.ticket("En revisión")
         self.intervencion(id_)

@@ -290,6 +290,12 @@ export function consultarAvisosAsignacion(token: string, signal: AbortSignal) {
   return solicitarAPI<AvisoAsignacion[]>("/api/incidencias/avisos/asignaciones", token, { signal })
 }
 
+export type AvisoJefatura = { id: string; tipo: "CREACION" | "CIERRE"; fecha: string; incidencia: IncidenciaReal }
+
+export function consultarAvisosJefatura(token: string, signal: AbortSignal) {
+  return solicitarAPI<AvisoJefatura[]>("/api/incidencias/avisos/jefatura", token, { signal })
+}
+
 export async function descargarAdjuntoReal(token: string, incidencia: string, adjunto: string) {
   const respuesta = await solicitarRespuesta(`/api/incidencias/${encodeURIComponent(incidencia)}/adjuntos/${encodeURIComponent(adjunto)}/descargar`,token,{redirect:"error"})
   const tipo=respuesta.headers.get("Content-Type")?.split(";")[0]
